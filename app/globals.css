@@ -57,3 +57,5 @@ img{max-width:100%}
 .g4{grid-template-columns:1fr 1fr!important}
 h1{word-break:keep-all}
 }
+
+a.bt{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
