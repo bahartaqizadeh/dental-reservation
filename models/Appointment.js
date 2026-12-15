@@ -1,0 +1,18 @@
+import mongoose from "mongoose";
+const S = new mongoose.Schema({
+  patient: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  specialty: { type: mongoose.Schema.Types.ObjectId, ref: "Specialty", required: true },
+  start: { type: Date, required: true },
+  end: { type: Date, required: true },
+  status: { type: String, enum: ["pending", "confirmed", "rejected", "cancelled", "attended", "no_show"], default: "pending" },
+  note: String,
+  payment: {
+    status: { type: String, enum: ["unpaid", "paid", "refunded"], default: "unpaid" },
+    amount: Number, refId: String, paidAt: Date,
+  },
+  reminderSent: { type: Boolean, default: false },
+}, { timestamps: true });
+S.index({ start: 1 });
+// جلوگیری از رزرو همزمان یک ساعت (نوبت‌های فعال)
+S.index({ start: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["pending", "confirmed"] } }, name: "unique_active_slot" });
+export default mongoose.models.Appointment || mongoose.model("Appointment", S);
