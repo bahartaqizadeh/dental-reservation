@@ -23,3 +23,37 @@ body{background:#eef4ff;font-family:Vazirmatn,Tahoma,sans-serif}
 .wrap input{width:100%;padding:12px;margin:6px 0;border:1px solid #bcd4ff;border-radius:12px;font:inherit}
 .wrap button{background:#1e6bff;color:#fff;border:0;padding:12px 20px;border-radius:14px;font:inherit}
 .err{color:#c62828;font-size:14px}
+
+/* ---------- Responsive ---------- */
+html,body{overflow-x:hidden}
+img{max-width:100%}
+@media (max-width:900px){
+.gm{grid-template-columns:1fr!important}
+.gs{grid-template-columns:1fr!important;min-height:0!important}
+.g3{grid-template-columns:1fr!important}
+.g4,.g5{grid-template-columns:repeat(2,1fr)!important}
+.g5>:last-child{grid-column:1/-1}
+.g6{grid-template-columns:repeat(3,1fr)!important}
+.px{padding-left:20px!important;padding-right:20px!important}
+.pc{padding:20px!important}
+.navp{margin:12px 16px 0!important;padding:12px 16px!important}
+.navl{display:none!important}
+.hero{min-height:0!important}
+.hero h1{font-size:clamp(30px,8.5vw,48px)!important}
+.heroimg{width:100%!important;opacity:.35;-webkit-mask-image:none!important;mask-image:none!important;object-position:center!important}
+.herotx{max-width:100%!important;margin:0!important;padding-top:32px!important;padding-bottom:80px!important}
+.chips{flex-wrap:wrap}
+.dcard{display:flex!important;flex-direction:column;min-height:0!important}
+.dimg{position:static!important;width:100%!important;height:280px!important;order:-1;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent)!important;mask-image:linear-gradient(to bottom,#000 70%,transparent)!important}
+.dtx{max-width:100%!important;margin:0!important;padding:24px!important}
+.sb{flex-direction:row!important;overflow-x:auto;padding:12px!important;gap:6px!important;min-height:0!important}
+.sb>div:first-child{display:none}
+.nb{white-space:nowrap}
+.rowx{flex-wrap:wrap;gap:6px}
+[style*="justify-content:space-between"]{flex-wrap:wrap;gap:10px}
+}
+@media (max-width:600px){
+.px{padding-left:16px!important;padding-right:16px!important}
+.g4{grid-template-columns:1fr 1fr!important}
+h1{word-break:keep-all}
+}
