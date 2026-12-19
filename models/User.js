@@ -5,6 +5,7 @@ const UserSchema = new mongoose.Schema({
   phone: { type: String, required: true, unique: true },
   email: { type: String, lowercase: true, sparse: true },
   passwordHash: { type: String, required: true },
+  recoveryHash: String,                       // هش کد بازیابی رمز (بدون نیاز به پیامک)
   role: { type: String, enum: ["patient", "doctor", "secretary", "admin"], default: "patient" },
   nationalId: String,
   birthDate: Date,

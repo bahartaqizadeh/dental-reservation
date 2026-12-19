@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toFa, money, fmtDate, fmtTime, fmtDT, todayStr, STATUS } from "@/lib/fa";
+import { CLINIC } from "@/lib/clinic";
 
 const J = (url, method, body) => fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }));
 const get = (url) => fetch(url).then((r) => r.json());
@@ -22,14 +23,14 @@ export default function DoctorClient({ name, role }) {
   const [pat, setPat] = useState(null); // بیمار انتخاب‌شده برای پرونده
   const [tick, setTick] = useState(0);
   const reload = () => setTick((t) => t + 1);
-  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); r.push("/login"); r.refresh(); }
+  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); window.location.assign("/login"); }
   async function act(id, action) { const x = await J(`/api/appointments/${id}`, "PATCH", { action }); if (!x.ok) alert(x.d.error); reload(); }
 
   return (
     <div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", background: "#eef4ff", color: "#081a45", boxSizing: "border-box", overflow: "hidden" }}>
       <div className="gs" style={{ display: "grid", gridTemplateColumns: "250px 1fr", minHeight: 1000 }}>
         <div className="sb" style={{ background: "#050d24", padding: "28px 18px", display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ marginBottom: 22, padding: "0 8px", color: "#fff" }}><b style={{ fontSize: 20 }}>Dr. [Name]</b><div className="ml" style={{ fontSize: 12 }}>پنل {ROLE[role]}</div></div>
+          <div style={{ marginBottom: 22, padding: "0 8px", color: "#fff" }}><b style={{ fontSize: 20 }}>{CLINIC.name}</b><div className="ml" style={{ fontSize: 12 }}>پنل {ROLE[role]}</div></div>
           {tabs.map(([k, t]) => <div key={k} className={"nb" + (tab === k ? " on" : "")} style={{ cursor: "pointer" }} onClick={() => setTab(k)}>{t}</div>)}
           <div className="nb" style={{ cursor: "pointer", marginTop: "auto" }} onClick={logout}>خروج</div>
         </div>
@@ -122,7 +123,7 @@ function Manual({ done }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   useEffect(() => { get("/api/specialties").then((d) => { setSpecs(d); if (d[0]) setF((x) => ({ ...x, specialty: d[0]._id })); }); }, []);
   useEffect(() => { if (f.specialty && f.date) get(`/api/slots?date=${f.date}&specialty=${f.specialty}`).then((d) => setSlots(Array.isArray(d) ? d.filter((s) => s.available) : [])); }, [f.specialty, f.date]);
-  async function save() { const x = await J("/api/appointments", "POST", f); if (!x.ok) return setErr(x.d.error); done(); }
+  async function save() { const x = await J("/api/appointments", "POST", f); if (!x.ok) return setErr(x.d.error); if (x.d.tempPassword) { setErr(""); setMade({ phone: f.patientPhone, pw: x.d.tempPassword }); return; } done(); }
   return (
     <div className="gl" style={{ ...box, display: "flex", flexDirection: "column", gap: 10, maxWidth: 520 }}><b style={{ fontSize: 18 }}>افزودن نوبت دستی (تلفنی/حضوری)</b>
       <input style={inp} placeholder="نام بیمار" value={f.patientName} onChange={set("patientName")} />
@@ -131,20 +132,23 @@ function Manual({ done }) {
       <input style={inp} type="date" value={f.date} onChange={set("date")} />
       <select style={inp} value={f.start} onChange={set("start")}><option value="">ساعت…</option>{slots.map((s) => <option key={s.start} value={s.start}>{fmtTime(s.start)}</option>)}</select>
       {err && <div className="err">{err}</div>}
-      <button className="bt" onClick={save}>ثبت نوبت (تأییدشده)</button>
+      {made && <div style={{ background: "#fff1d6", color: "#7a4b00", borderRadius: 12, padding: 12, lineHeight: 2 }}>نوبت ثبت شد و برای این بیمار حساب جدید ساخته شد. رمز موقت (فقط همین‌جا نمایش داده می‌شود؛ به بیمار بدهید):<div dir="ltr" style={{ fontSize: 22, fontWeight: 800, letterSpacing: 2, userSelect: "all" }}>{made.phone} / {made.pw}</div><button style={ghost} onClick={done}>متوجه شدم</button></div>}
+      {!made && <button className="bt" onClick={save}>ثبت نوبت (تأییدشده)</button>}
     </div>
   );
 }
 
 function Patients({ isDoc, open }) {
-  const [q, setQ] = useState(""), [list, setList] = useState(null);
+  const [q, setQ] = useState(""), [list, setList] = useState(null), [tmp, setTmp] = useState(null);
+  async function resetPw(p) { if (!confirm(`رمز ${p.name} بازنشانی شود؟ رمز فعلی او دیگر کار نمی‌کند.`)) return; const x = await J(`/api/patients/${p._id}/reset`, "POST"); if (!x.ok) return alert(x.d.error || "خطا"); setTmp({ name: p.name, phone: p.phone, pw: x.d.tempPassword }); }
   useEffect(() => { const t = setTimeout(() => get(`/api/patients?q=${encodeURIComponent(q)}`).then((d) => setList(Array.isArray(d) ? d : [])), 250); return () => clearTimeout(t); }, [q]);
   return (
     <div className="gl" style={box}><b style={{ fontSize: 18 }}>بیماران</b>
       <input style={{ ...inp, width: "100%", margin: "12px 0" }} placeholder="جستجو با نام یا موبایل" value={q} onChange={(e) => setQ(e.target.value)} />
+      {tmp && <div style={{ background: "#fff1d6", color: "#7a4b00", borderRadius: 12, padding: 12, marginBottom: 8, lineHeight: 2 }}>رمز موقت {tmp.name} (فقط همین‌جا نمایش داده می‌شود؛ به بیمار بدهید تا بعد از ورود از «امنیت حساب» تغییر دهد):<div dir="ltr" style={{ fontSize: 22, fontWeight: 800, letterSpacing: 2, userSelect: "all" }}>{tmp.phone} / {tmp.pw}</div><button style={ghost} onClick={() => setTmp(null)}>بستن</button></div>}
       {list === null ? <p className="m">در حال بارگذاری…</p> : list.length === 0 ? <p className="m">بیماری پیدا نشد.</p> : list.map((p) => (
-        <div key={p._id} className="rowx" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderTop: "1px solid #e1ebff" }}>
-          <b>{p.name}</b><span className="m">{p.phone}</span>{isDoc && <button style={ghost} onClick={() => open(p)}>پرونده</button>}
+        <div key={p._id} className="rowx" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderTop: "1px solid #e1ebff", gap: 8 }}>
+          <b>{p.name}</b><span className="m">{p.phone}</span><span style={{ display: "flex", gap: 8 }}><button style={ghost} onClick={() => resetPw(p)}>بازنشانی رمز</button>{isDoc && <button style={ghost} onClick={() => open(p)}>پرونده</button>}</span>
         </div>))}
     </div>
   );

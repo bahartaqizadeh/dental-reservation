@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/token";
+// فقط صفحه‌های پنل محافظت می‌شوند؛ /booking عمداً باز است تا کاربر قبل از ورود هم تقویم و ساعت‌های خالی را ببیند.
 export async function middleware(req) {
   const t = req.cookies.get("token")?.value;
   const s = t ? await verifyToken(t) : null;
@@ -13,4 +14,4 @@ export async function middleware(req) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   return NextResponse.next();
 }
-export const config = { matcher: ["/dashboard/:path*", "/doctor/:path*", "/booking/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/doctor/:path*"] };

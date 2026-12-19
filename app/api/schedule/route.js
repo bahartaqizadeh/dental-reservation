@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
+import { wrap, bad, body } from "@/lib/api";
 import { connectDB } from "@/lib/db";
 import { requireUser, STAFF, DOCTOR } from "@/lib/auth";
 import { cleanSchedule, fitsSchedule } from "@/lib/schedule";
+import { ensureDefaults } from "@/lib/defaults";
 import Schedule from "@/models/Schedule";
 import Appointment from "@/models/Appointment";
 
-export async function GET() {
+export const GET = wrap(async () => {
   const { err } = await requireUser(STAFF); if (err) return err;
-  await connectDB();
+  await connectDB(); await ensureDefaults();
   return NextResponse.json((await Schedule.findOne().lean()) || {});
-}
+});
 
-export async function PUT(req) {
+export const PUT = wrap(async (req) => {
   const { err } = await requireUser(DOCTOR); if (err) return err;
   const { doc, error } = cleanSchedule(await req.json().catch(() => null));
   if (error) return NextResponse.json({ error }, { status: 400 });
@@ -23,4 +25,4 @@ export async function PUT(req) {
     .select("start end").sort({ start: 1 }).limit(2000).lean();
   const bad = future.filter((a) => !fitsSchedule(doc, a.start, a.end));
   return NextResponse.json({ ok: true, conflictCount: bad.length, conflicts: bad.slice(0, 5).map((a) => ({ _id: a._id, start: a.start })) });
-}
+});

@@ -14,4 +14,6 @@ const S = new mongoose.Schema({
 }, { timestamps: true });
 // جلوگیری از رزرو همزمان یک ساعت (نوبت‌های فعال)
 S.index({ start: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["pending", "confirmed"] } }, name: "unique_active_slot" });
+S.index({ patient: 1, start: -1 });
+S.index({ status: 1, start: 1 });
 export default mongoose.models.Appointment || mongoose.model("Appointment", S);

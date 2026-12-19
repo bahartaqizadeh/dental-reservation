@@ -4,37 +4,70 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { fmtDT, STATUS } from "@/lib/fa";
 
+const inp = { border: "1px solid #bcd4ff", borderRadius: 12, padding: 10, font: "inherit", boxSizing: "border-box", width: "100%" };
+const ghost = { background: "#fff", border: "1px solid #bcd4ff", color: "#1e4fa8", borderRadius: 14, padding: "6px 16px", minHeight: 36, font: "inherit", cursor: "pointer" };
+const card = { background: "#ffffffd9", border: "1px solid #d6e5ff", borderRadius: 22, boxShadow: "0 10px 28px #1e6bff1c", padding: 24 };
+
 export default function MyAppointments({ name }) {
   const r = useRouter();
   const [list, setList] = useState(null);
   const [err, setErr] = useState("");
+  const [booked, setBooked] = useState(false);
+  const [pw, setPw] = useState({ current: "", next: "" });
+  const [acc, setAcc] = useState(null); // { ok, t, code }
   const load = () => fetch("/api/appointments").then((x) => x.json()).then((d) => setList(Array.isArray(d) ? d : [])).catch(() => setList([]));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); setBooked(new URLSearchParams(window.location.search).get("booked") === "1"); }, []);
   async function cancel(id) {
     if (!confirm("نوبت لغو شود؟")) return;
     const res = await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "cancel" }) });
-    const d = await res.json(); setErr(res.ok ? "" : d.error); load();
+    const d = await res.json().catch(() => ({})); setErr(res.ok ? "" : d.error || "خطا"); load();
   }
-  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); r.push("/login"); r.refresh(); }
+  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); window.location.assign("/login"); }
+  async function account(method) {
+    setAcc(null);
+    const res = await fetch("/api/account", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(pw) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return setAcc({ bad: true, t: d.error || "خطا" });
+    setPw({ current: "", next: "" });
+    setAcc(method === "PATCH" ? { t: "رمز عبور تغییر کرد." } : { t: "کد بازیابی جدید (کد قبلی باطل شد؛ آن را ذخیره کنید):", code: d.recoveryCode });
+  }
   return (
-    <div className="wrap" style={{ maxWidth: 560 }}>
-      <h2>پنل بیمار</h2>
-      <p>سلام {name} 👋</p>
-      <p><Link href="/booking" style={{ color: "#0e7c86" }}>+ رزرو نوبت جدید</Link></p>
-      {err && <p className="err">{err}</p>}
-      {list === null && <p>در حال بارگذاری…</p>}
-      {list?.length === 0 && <p className="m">هنوز نوبتی ندارید.</p>}
-      {list?.map((a) => {
-        const [t, bg, c] = STATUS[a.status];
-        return (
-          <div key={a._id} style={{ borderTop: "1px solid #e1ebff", padding: "12px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <div><b>{a.specialty?.title}</b><div className="m" style={{ fontSize: 13 }}>{fmtDT(a.start)}</div></div>
-            <span className="chip" style={{ background: bg, color: c }}>{t}</span>
-            {["pending", "confirmed"].includes(a.status) && new Date(a.start) > new Date() && <button onClick={() => cancel(a._id)} style={{ background: "#fff", color: "#8a1c12", border: "1px solid #f3c1bb" }}>لغو</button>}
-          </div>
-        );
-      })}
-      <p><button onClick={logout}>خروج</button></p>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 16px", color: "#081a45", display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>سلام {name}</h1><div className="m">پنل بیمار</div></div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link href="/booking" className="bt" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>+ رزرو نوبت جدید</Link>
+          <button style={ghost} onClick={logout}>خروج</button>
+        </div>
+      </div>
+      {booked && <div style={{ background: "#d9f5e5", color: "#14562f", borderRadius: 14, padding: 14 }}>نوبت شما ثبت شد و پس از تأیید پزشک قطعی می‌شود.</div>}
+      <div style={card}>
+        <b style={{ fontSize: 18 }}>نوبت‌های من</b>
+        {err && <p className="err">{err}</p>}
+        {list === null && <p className="m">در حال بارگذاری…</p>}
+        {list?.length === 0 && <p className="m">هنوز نوبتی ندارید.</p>}
+        {list?.map((a) => {
+          const [t, bg, c] = STATUS[a.status] || [a.status, "#eef2f7", "#5a6b86"];
+          return (
+            <div key={a._id} style={{ borderTop: "1px solid #e1ebff", padding: "12px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+              <div><b>{a.specialty?.title}</b><div className="m" style={{ fontSize: 13 }}>{fmtDT(a.start)}</div></div>
+              <span className="chip" style={{ background: bg, color: c }}>{t}</span>
+              {["pending", "confirmed"].includes(a.status) && new Date(a.start) > new Date() && <button onClick={() => cancel(a._id)} style={{ ...ghost, color: "#8a1c12", borderColor: "#f3c1bb" }}>لغو</button>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }}>
+        <b style={{ fontSize: 18 }}>امنیت حساب</b>
+        <div className="m" style={{ fontSize: 13 }}>برای تغییر رمز یا دریافت کد بازیابی جدید، رمز فعلی را وارد کنید.</div>
+        <input style={inp} type="password" placeholder="رمز فعلی" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+        <input style={inp} type="password" placeholder="رمز جدید (حداقل ۸ کاراکتر) — فقط برای تغییر رمز" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="bt" style={{ padding: "6px 16px", minHeight: 40 }} onClick={() => account("PATCH")}>تغییر رمز</button>
+          <button style={ghost} onClick={() => account("POST")}>دریافت کد بازیابی جدید</button>
+        </div>
+        {acc && <div className={acc.bad ? "err" : ""} role="status">{acc.t}{acc.code && <div dir="ltr" style={{ fontSize: 24, fontWeight: 800, letterSpacing: 2, marginTop: 8, userSelect: "all" }}>{acc.code}</div>}</div>}
+      </div>
     </div>
   );
 }

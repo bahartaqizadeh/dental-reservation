@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { wrap, bad, body } from "@/lib/api";
 import { connectDB } from "@/lib/db";
 import { requireUser, STAFF } from "@/lib/auth";
 import { at, clinicStr } from "@/lib/slots";
 import Appointment from "@/models/Appointment";
 import User from "@/models/User";
-export async function GET() {
+export const GET = wrap(async () => {
   const { err } = await requireUser(STAFF); if (err) return err;
   await connectDB();
   const today = clinicStr(new Date()), d0 = at(today, "00:00"), d1 = new Date(+d0 + 864e5);
@@ -19,4 +20,4 @@ export async function GET() {
   const week = Array(7).fill(0);
   weekList.forEach((a) => { week[Math.round((at(clinicStr(a.start), "00:00") - w0) / 864e5)]++; });
   return NextResponse.json({ today, todayCount, pending, newPatients, revenueToday: rev[0]?.t || 0, week, todayIndex: dow });
-}
+});

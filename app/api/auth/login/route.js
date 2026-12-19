@@ -5,16 +5,19 @@ import User from "@/models/User";
 import { signToken, setAuthCookie } from "@/lib/auth";
 import { rateLimit, ipOf } from "@/lib/rateLimit";
 import { toLatin } from "@/lib/fa";
-export async function POST(req) {
-  const b = await req.json();
-  const phone = toLatin(b.phone || "").trim(), password = b.password || "";
-  if (!rateLimit(`login:${ipOf(req)}:${phone}`, 8))
-    return NextResponse.json({ error: "تلاش‌های زیاد؛ ۱۵ دقیقه بعد دوباره امتحان کنید" }, { status: 429 });
+import { wrap, bad, body, str } from "@/lib/api";
+import { DUMMY_HASH } from "@/lib/password";
+
+export const POST = wrap(async (req) => {
+  const b = await body(req);
+  const phone = toLatin(str(b.phone, 20)), password = typeof b.password === "string" ? b.password.slice(0, 100) : "";
+  if (!rateLimit(`login:${ipOf(req)}:${phone}`, 8) || !rateLimit(`loginp:${phone}`, 20))
+    return bad("تلاش‌های زیاد؛ ۱۵ دقیقه بعد دوباره امتحان کنید", 429);
   await connectDB();
   const u = await User.findOne({ phone, isActive: true });
-  if (!u || !(await bcrypt.compare(password, u.passwordHash)))
-    return NextResponse.json({ error: "شماره یا رمز اشتباه است" }, { status: 401 });
+  const ok = await bcrypt.compare(password, u?.passwordHash || DUMMY_HASH); // همیشه یک مقایسه انجام می‌شود
+  if (!u || !ok) return bad("شماره یا رمز اشتباه است", 401);
   const res = NextResponse.json({ ok: true, role: u.role });
-  setAuthCookie(res, await signToken({ id: u._id.toString(), role: u.role, name: u.name }));
+  setAuthCookie(res, await signToken({ id: u._id.toString(), role: u.role, name: u.name }), req);
   return res;
-}
+});

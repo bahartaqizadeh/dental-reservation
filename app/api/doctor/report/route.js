@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { wrap, bad, body } from "@/lib/api";
 import { connectDB } from "@/lib/db";
 import { requireUser, DOCTOR } from "@/lib/auth";
 import Appointment from "@/models/Appointment";
 import User from "@/models/User";
-export async function GET(req) {
+export const GET = wrap(async (req) => {
   const { err } = await requireUser(DOCTOR); if (err) return err;
   const days = Math.min(365, Math.max(1, +new URL(req.url).searchParams.get("days") || 30));
   const since = new Date(Date.now() - days * 864e5);
@@ -16,4 +17,4 @@ export async function GET(req) {
     User.countDocuments({ role: "patient" }),
   ]);
   return NextResponse.json({ days, byStatus, bySpec, revenue: rev[0]?.t || 0, patients });
-}
+});

@@ -1,48 +1,142 @@
-export const metadata = { title: "Home" };
-export default function Home() {
+import Link from "next/link";
+import { getSession } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import { ensureDefaults } from "@/lib/defaults";
+import { money } from "@/lib/fa";
+import { CLINIC } from "@/lib/clinic";
+import Specialty from "@/models/Specialty";
+
+export const metadata = { title: "نوبت‌دهی آنلاین دندانپزشکی" };
+export const dynamic = "force-dynamic";
+
+const ICON = {
+  tooth: "M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+  gem: "M12 3l7 6-7 12L5 9zM5 9h14",
+  heart: "M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z",
+  phone: "M4 14v-3a8 8 0 0116 0v3M4 14h3v5H4zM20 14h-3v5h3z",
+  cal: "M3 8h18M8 3v4M16 3v4M4 5h16v15H4z",
+  chat: "M4 5h16v11H9l-5 4zM8 10.5h.01M12 10.5h.01M16 10.5h.01",
+};
+const Ic = ({ d, s = 40, c = "#2f80ff" }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const FALLBACK = ["ویزیت عمومی", "ایمپلنت", "ارتودنسی", "ترمیم و زیبایی", "جرم‌گیری", "مشاوره تخصصی"].map((title) => ({ title }));
+const FAQ = [
+  ["چطور نوبت بگیرم؟", "از دکمه‌ی «رزرو نوبت»، خدمت و روز و ساعت دلخواه را انتخاب کنید. برای نهایی کردن نوبت یک‌بار ثبت‌نام می‌کنید (فقط با شماره موبایل و رمز)."],
+  ["نوبت من چه زمانی قطعی می‌شود؟", "پس از ثبت، نوبت «در انتظار تأیید» است و بعد از تأیید مطب قطعی می‌شود. وضعیت را در پنل «نوبت‌های من» می‌بینید."],
+  ["چطور نوبتم را لغو کنم؟", "از پنل «نوبت‌های من»، تا مهلت تعیین‌شده‌ی مطب پیش از موعد نوبت."],
+  ["رمز عبورم را فراموش کردم", "در صفحه‌ی ورود روی «رمز عبور را فراموش کرده‌اید؟» بزنید و کد بازیابی‌ای که هنگام ثبت‌نام دریافت کردید را وارد کنید. اگر کد را ندارید، با مطب تماس بگیرید."],
+  ["هزینه‌ها چگونه پرداخت می‌شود؟", "فعلاً پرداخت به‌صورت حضوری در مطب انجام می‌شود."],
+];
+
+async function load() {
+  let session = null, services = FALLBACK;
+  try {
+    session = await getSession();
+    await connectDB(); await ensureDefaults();
+    const l = await Specialty.find({ isActive: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
+    if (l.length) services = l.map((x) => ({ id: String(x._id), title: x.title, description: x.description, fee: x.visitFee }));
+  } catch { /* اگر دیتابیس در دسترس نبود، صفحه‌ی اصلی با فهرست پیش‌فرض باز می‌شود */ }
+  return { session, services };
+}
+
+export default async function Home() {
+  const { session, services } = await load();
+  const panel = session ? (session.role === "patient" ? "/dashboard" : "/doctor") : "/login";
+  const panelLabel = session ? (session.role === "patient" ? "نوبت‌های من" : "پنل مطب") : "ورود / ثبت‌نام";
+  const link = { color: "inherit", textDecoration: "none" };
   return (
-    <>
-<div style={{"width": "100%", "maxWidth": "1280px", "margin": "0 auto", "background": "#eef4ff", "fontFamily": "Vazirmatn,Tahoma,sans-serif", "color": "#081a45", "boxSizing": "border-box", "overflow": "hidden"}}>
-<div style={{"position": "relative", "background": "#050d24", "color": "#fff", "minHeight": "700px", "borderRadius": "0 0 50% 50% / 0 0 70px 70px", "overflow": "hidden"}} className="hero">
-<img src="/img/ref-hero.jpg" alt="" style={{"position": "absolute", "right": "0", "top": "0", "height": "100%", "width": "74%", "objectFit": "cover", "objectPosition": "left center", "WebkitMaskImage": "linear-gradient(to right,transparent,#000 38%)", "maskImage": "linear-gradient(to right,transparent,#000 38%)"}} className="heroimg" />
-<div style={{"position": "relative", "margin": "20px 48px 0", "padding": "14px 28px", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "16px", "flexWrap": "wrap"}} className="gk navp">
-<div><b style={{"fontSize": "20px"}}>Dr. [Name]</b><div className="ml" style={{"fontSize": "12px"}}>Dental Clinic</div></div>
-<div style={{"display": "flex", "gap": "26px", "fontSize": "14px"}} className="ml navl"><span style={{"color": "#fff", "borderBottom": "2px solid #2f80ff", "paddingBottom": "4px"}}>صفحه اصلی</span><span>خدمات</span><span>درباره من</span><span>نظرات بیماران</span><span>سوالات متداول</span><span>تماس با ما</span><a href="/login" style={{"color": "inherit", "textDecoration": "none"}}>ورود</a></div>
-<a href="/booking" className="bt" style={{"padding": "10px 22px"}}>رزرو نوبت</a></div>
-<div style={{"position": "relative", "padding": "56px 48px 110px", "maxWidth": "560px", "marginRight": "auto", "display": "flex", "flexDirection": "column", "gap": "22px"}} className="herotx px">
-<div style={{"color": "#6fb4ff"}}>سلامت لبخند شما، اولویت ماست</div>
-<h1 style={{"margin": "0", "fontSize": "56px", "lineHeight": "1.4", "fontWeight": "800"}}>دندانپزشکی مدرن<br /><span style={{"color": "#2f80ff"}}>برای لبخندی ماندگار</span></h1>
-<p className="ml" style={{"margin": "0", "lineHeight": "2", "fontSize": "16px"}}>با جدیدترین روش‌های درمانی و تجهیزات پیشرفته، در کنار شما برای داشتن لبخندی سالم و زیبا.</p>
-<div style={{"display": "flex", "gap": "14px", "flexWrap": "wrap"}}><a href="/booking" className="bt" style={{"padding": "15px 30px"}}>رزرو نوبت آنلاین</a><button className="gd">مشاهده ویدیو</button></div>
-<div style={{"display": "flex", "gap": "14px", "marginTop": "10px"}} className="chips"><div className="gk" style={{"padding": "14px 18px", "display": "flex", "gap": "10px", "alignItems": "center"}}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0116 0v3M4 14h3v5H4zM20 14h-3v5h3z" /></svg><div><b>[+۵۰۰۰]</b><div className="ml" style={{"fontSize": "12px"}}>بیمار راضی</div></div></div><div className="gk" style={{"padding": "14px 18px", "display": "flex", "gap": "10px", "alignItems": "center"}}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 6-7 12L5 9zM5 9h14" /></svg><div><b>[+۱۵ سال]</b><div className="ml" style={{"fontSize": "12px"}}>تجربه تخصصی</div></div></div><div className="gk" style={{"padding": "14px 18px", "display": "flex", "gap": "10px", "alignItems": "center"}}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z" /></svg><div><b>[۹۸٪]</b><div className="ml" style={{"fontSize": "12px"}}>رضایت بیماران</div></div></div></div>
-</div></div>
-<div style={{"padding": "56px 48px 0"}} className="px"><div style={{"marginBottom": "6px", "textAlign": "right"}}><span className="h2">خدمات ما</span><span className="ln"></span></div><div className="m" style={{"marginBottom": "24px"}}>ارائه کامل خدمات دندانپزشکی با بالاترین کیفیت</div>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(5,1fr)", "gap": "16px"}} className="g5">
-<div className="gl" style={{"padding": "26px 14px", "textAlign": "center", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "10px"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z" /></svg><b style={{"color": "#081a45"}}>ترمیم و زیبایی</b><span className="m" style={{"fontSize": "13px"}}>(کامپوزیت و لمینت)</span></div><div className="gl" style={{"padding": "26px 14px", "textAlign": "center", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "10px"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z" /></svg><b style={{"color": "#081a45"}}>ایمپلنت</b><span className="m" style={{"fontSize": "13px"}}>دندان</span></div><div className="gl" style={{"padding": "26px 14px", "textAlign": "center", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "10px"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z" /></svg><b style={{"color": "#081a45"}}>ارتودنسی</b><span className="m" style={{"fontSize": "13px"}}>ثابت و متحرک</span></div><div className="gl" style={{"padding": "26px 14px", "textAlign": "center", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "10px"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z" /></svg><b style={{"color": "#081a45"}}>جرم‌گیری و بهداشت</b><span className="m" style={{"fontSize": "13px"}}>دهان و دندان</span></div><div className="gl" style={{"padding": "26px 14px", "textAlign": "center", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "10px"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 10.5h.01M12 10.5h.01M16 10.5h.01" /></svg><b style={{"color": "#081a45"}}>مشاوره تخصصی</b><span className="m" style={{"fontSize": "13px"}}>و معاینه</span></div>
-</div></div>
-<div style={{"padding": "40px 48px 0", "display": "grid", "gridTemplateColumns": "400px 1fr", "gap": "24px", "alignItems": "stretch"}} className="gm px">
-<div className="gl" style={{"padding": "26px", "display": "flex", "flexDirection": "column", "gap": "14px"}}><div style={{"display": "flex", "justifyContent": "space-between", "alignItems": "center"}}><b style={{"fontSize": "20px"}}>رزرو نوبت آنلاین</b><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h18M8 3v4M16 3v4M4 5h16v15H4z" /></svg></div>
-<div style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "6px", "background": "#eef4ff", "borderRadius": "12px", "padding": "4px", "textAlign": "center", "fontSize": "13px"}}><div style={{"background": "#fff", "color": "#1e6bff", "borderRadius": "10px", "padding": "8px", "fontWeight": "600"}}>نوبت ویزیت</div><div className="m" style={{"padding": "8px"}}>مشاوره تخصصی</div></div>
-<div className="m" style={{"fontSize": "13px"}}>انتخاب تاریخ</div><div style={{"display": "flex", "justifyContent": "space-between", "fontWeight": "600"}}><span>→</span><span>آذر ۱۴۰۵</span><span>←</span></div>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(7,1fr)", "gap": "4px", "textAlign": "center"}} className="m"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(7,1fr)", "gap": "4px"}}><div className="dy" style={{"color": "#9aa8c2"}}>۱۶</div><div className="dy" style={{"color": "#9aa8c2"}}>۱۷</div><div className="dy" style={{"color": "#9aa8c2"}}>۱۸</div><div className="dy" style={{"color": "#9aa8c2"}}>۱۹</div><div className="dy" style={{"color": "#9aa8c2"}}>۲۰</div><div className="dy" style={{"color": "#9aa8c2"}}>۲۱</div><div className="dy" style={{"color": "#9aa8c2"}}>۲۲</div><div className="dy" style={{"color": "#081a45"}}>۲۳</div><div className="dy" style={{"color": "#081a45"}}>۲۴</div><div className="dy" style={{"color": "#081a45"}}>۲۵</div><div className="dy" style={{"color": "#081a45"}}>۲۶</div><div className="dy" style={{"color": "#fff", "background": "#1e6bff"}}>۲۷</div><div className="dy" style={{"color": "#081a45"}}>۲۸</div><div className="dy" style={{"color": "#9aa8c2"}}>۲۹</div></div>
-<div className="m" style={{"fontSize": "13px"}}>انتخاب ساعت</div><div style={{"display": "grid", "gridTemplateColumns": "repeat(5,1fr)", "gap": "6px"}}><div className="ch">۹:۰۰</div><div className="ch">۱۰:۰۰</div><div className="ch on">۱۱:۰۰</div><div className="ch">۱۲:۰۰</div><div className="ch">۱۴:۰۰</div></div>
-<a href="/booking" className="bt" style={{"width": "100%"}}>ثبت نوبت</a></div>
-<div style={{"position": "relative", "background": "#050d24", "color": "#fff", "borderRadius": "28px", "overflow": "hidden", "minHeight": "440px"}} className="dcard">
-<img src="/img/ref-doctor.jpg" alt="" style={{"position": "absolute", "right": "0", "bottom": "0", "height": "100%", "width": "56%", "objectFit": "cover", "objectPosition": "center top", "WebkitMaskImage": "linear-gradient(to left,#000 72%,transparent)", "maskImage": "linear-gradient(to left,#000 72%,transparent)"}} className="dimg" />
-<div style={{"position": "relative", "maxWidth": "50%", "marginRight": "auto", "padding": "36px", "display": "flex", "flexDirection": "column", "gap": "14px"}} className="dtx"><div style={{"textAlign": "right"}}><span style={{"fontSize": "24px", "fontWeight": "800"}}>درباره دکتر [نام پزشک]</span><span className="ln"></span></div>
-<p className="ml" style={{"margin": "0", "lineHeight": "2", "fontSize": "14px"}}>با بیش از [۱۵] سال تجربه در زمینه دندانپزشکی، متخصص ارائه خدمات درمانی با استفاده از جدیدترین تکنولوژی‌های روز هستم.</p>
-<span className="ck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" /></svg> [دارای بورد تخصصی]</span><span className="ck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" /></svg> [عضو انجمن دندانپزشکان ایران]</span><span className="ck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" /></svg> [درمان بیش از ۵۰۰۰ بیمار]</span>
-<div style={{"fontFamily": "Georgia,serif", "fontStyle": "italic", "fontSize": "30px", "color": "#6fb4ff", "marginTop": "6px"}}>Dr. [Name]</div><button className="gd" style={{"alignSelf": "flex-start"}}>مشاهده رزومه کامل</button></div></div></div>
-<div style={{"padding": "24px 48px 0", "display": "grid", "gridTemplateColumns": "repeat(4,1fr)", "gap": "16px"}} className="g4 px">
-<div className="gl" style={{"padding": "20px 22px", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "12px"}}><div><b style={{"color": "#081a45"}}>محیط آرام و مدرن</b><div className="m" style={{"fontSize": "13px", "marginTop": "4px"}}></div></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z" /></svg></div><div className="gl" style={{"padding": "20px 22px", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "12px"}}><div><b style={{"color": "#081a45"}}>رعایت کامل بهداشت</b><div className="m" style={{"fontSize": "13px", "marginTop": "4px"}}>و استانداردهای پزشکی</div></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" /></svg></div><div className="gl" style={{"padding": "20px 22px", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "12px"}}><div><b style={{"color": "#081a45"}}>تجهیزات پیشرفته</b><div className="m" style={{"fontSize": "13px", "marginTop": "4px"}}>مدرن</div></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 6-7 12L5 9zM5 9h14" /></svg></div><div className="gl" style={{"padding": "20px 22px", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "12px"}}><div><b style={{"color": "#081a45"}}>پشتیبانی سریع</b><div className="m" style={{"fontSize": "13px", "marginTop": "4px"}}>و پاسخگویی ۲۴/۷</div></div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2f80ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0116 0v3M4 14h3v5H4zM20 14h-3v5h3z" /></svg></div>
-</div>
-<div style={{"padding": "48px 48px 0"}} className="px"><div style={{"textAlign": "right"}}><span className="h2">نظرات بیماران</span><span className="ln"></span></div><div className="m" style={{"margin": "6px 0 20px"}}>اعتماد شما، بزرگ‌ترین افتخار ماست</div>
-<div style={{"display": "grid", "gridTemplateColumns": "repeat(3,1fr)", "gap": "18px"}} className="g3"><div className="gl" style={{"padding": "22px", "display": "flex", "flexDirection": "column", "gap": "14px"}}><p className="m" style={{"margin": "0", "lineHeight": "2", "fontSize": "14px"}}>[متن نظر بیمار درباره خدمات و رفتار مطب]</p><div style={{"display": "flex", "gap": "12px", "alignItems": "center"}}><img src="/img/ref-av1.jpg" alt="" style={{"width": "44px", "height": "44px", "borderRadius": "50%", "objectFit": "cover"}} /><div><b style={{"color": "#081a45"}}>[نام بیمار]</b><span style={{"display": "flex", "gap": "2px"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg></span></div></div></div><div className="gl" style={{"padding": "22px", "display": "flex", "flexDirection": "column", "gap": "14px"}}><p className="m" style={{"margin": "0", "lineHeight": "2", "fontSize": "14px"}}>[متن نظر بیمار درباره خدمات و رفتار مطب]</p><div style={{"display": "flex", "gap": "12px", "alignItems": "center"}}><img src="/img/ref-av2.jpg" alt="" style={{"width": "44px", "height": "44px", "borderRadius": "50%", "objectFit": "cover"}} /><div><b style={{"color": "#081a45"}}>[نام بیمار]</b><span style={{"display": "flex", "gap": "2px"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg></span></div></div></div><div className="gl" style={{"padding": "22px", "display": "flex", "flexDirection": "column", "gap": "14px"}}><p className="m" style={{"margin": "0", "lineHeight": "2", "fontSize": "14px"}}>[متن نظر بیمار درباره خدمات و رفتار مطب]</p><div style={{"display": "flex", "gap": "12px", "alignItems": "center"}}><img src="/img/ref-av3.jpg" alt="" style={{"width": "44px", "height": "44px", "borderRadius": "50%", "objectFit": "cover"}} /><div><b style={{"color": "#081a45"}}>[نام بیمار]</b><span style={{"display": "flex", "gap": "2px"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg></span></div></div></div></div>
-<div style={{"display": "flex", "gap": "6px", "justifyContent": "center", "marginTop": "18px"}}><span style={{"width": "22px", "height": "6px", "borderRadius": "3px", "background": "#1e6bff"}}></span><span style={{"width": "6px", "height": "6px", "borderRadius": "3px", "background": "#bcd4ff"}}></span><span style={{"width": "6px", "height": "6px", "borderRadius": "3px", "background": "#bcd4ff"}}></span></div></div>
-<div style={{"padding": "40px 48px 40px"}} className="px"><div style={{"background": "#050d24", "color": "#fff", "borderRadius": "28px", "padding": "32px 44px", "display": "flex", "justifyContent": "space-between", "alignItems": "center", "flexWrap": "wrap", "gap": "20px"}}><div style={{"display": "flex", "gap": "20px", "alignItems": "center"}}><div style={{"width": "76px", "height": "76px", "borderRadius": "50%", "background": "#ffffff14", "display": "flex", "alignItems": "center", "justifyContent": "center"}}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6fb4ff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z" /></svg></div><div><b style={{"fontSize": "22px"}}>برای دریافت نوبت همین حالا اقدام کنید</b><div className="ml" style={{"marginTop": "4px"}}>سلامت لبخند شما، رسالت ماست</div></div></div><a href="/booking" className="bt" style={{"padding": "15px 34px"}}>رزرو نوبت آنلاین ←</a></div></div>
-<div style={{"background": "#050d24", "color": "#b6c8ea", "padding": "28px 48px", "display": "flex", "justifyContent": "space-between", "alignItems": "center", "flexWrap": "wrap", "gap": "16px", "fontSize": "14px"}} className="px"><span>[آدرس مطب، پلاک]</span><span>[شماره تماس]</span><span style={{"display": "flex", "gap": "20px"}}><span>سوالات متداول</span><span>قوانین و مقررات</span><span>حریم خصوصی</span></span></div>
-</div>
-</>
+    <div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", background: "#eef4ff", fontFamily: "Vazirmatn,Tahoma,sans-serif", color: "#081a45", boxSizing: "border-box", overflow: "hidden" }}>
+      <div className="hero" style={{ position: "relative", background: "#050d24", color: "#fff", minHeight: 700, borderRadius: "0 0 50% 50% / 0 0 70px 70px", overflow: "hidden" }}>
+        <img className="heroimg" src="/img/ref-hero.jpg" alt="" style={{ position: "absolute", right: 0, top: 0, height: "100%", width: "74%", objectFit: "cover", objectPosition: "left center", WebkitMaskImage: "linear-gradient(to right,transparent,#000 38%)", maskImage: "linear-gradient(to right,transparent,#000 38%)" }} />
+        <header className="gk navp" style={{ position: "relative", margin: "20px 48px 0", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div><b style={{ fontSize: 20 }}>{CLINIC.name}</b><div className="ml" style={{ fontSize: 12 }}>Dental Clinic</div></div>
+          <nav className="ml navl" style={{ display: "flex", gap: 26, fontSize: 14 }} aria-label="منوی اصلی">
+            <a href="#top" style={{ ...link, color: "#fff", borderBottom: "2px solid #2f80ff", paddingBottom: 4 }}>صفحه اصلی</a>
+            <a href="#services" style={link}>خدمات</a><a href="#about" style={link}>درباره من</a>
+            <a href="#faq" style={link}>سوالات متداول</a><a href="#contact" style={link}>تماس با ما</a>
+          </nav>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <Link href={panel} style={{ ...link, fontSize: 14 }}>{panelLabel}</Link>
+            <Link href="/booking" className="bt" style={{ padding: "10px 22px" }}>رزرو نوبت</Link>
+          </div>
+        </header>
+        <div id="top" className="herotx px" style={{ position: "relative", padding: "56px 48px 110px", maxWidth: 560, marginRight: "auto", display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ color: "#6fb4ff" }}>سلامت لبخند شما، اولویت ماست</div>
+          <h1 style={{ margin: 0, fontSize: 56, lineHeight: 1.4, fontWeight: 800 }}>دندانپزشکی مدرن<br /><span style={{ color: "#2f80ff" }}>برای لبخندی ماندگار</span></h1>
+          <p className="ml" style={{ margin: 0, lineHeight: 2, fontSize: 16 }}>با جدیدترین روش‌های درمانی و تجهیزات پیشرفته، در کنار شما برای داشتن لبخندی سالم و زیبا.</p>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            <Link href="/booking" className="bt" style={{ padding: "15px 30px" }}>رزرو نوبت آنلاین</Link>
+            <a href="#services" className="gd" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", boxSizing: "border-box" }}>مشاهده خدمات</a>
+          </div>
+        </div>
+      </div>
+
+      <section id="services" className="px" style={{ padding: "56px 48px 0", scrollMarginTop: 16 }}>
+        <div style={{ marginBottom: 6 }}><span className="h2">خدمات ما</span><span className="ln"></span></div>
+        <div className="m" style={{ marginBottom: 24 }}>برای رزرو، روی خدمت موردنظر بزنید</div>
+        <div className="g4" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 16 }}>
+          {services.map((s) => (
+            <Link key={s.title} href={s.id ? `/booking?service=${s.id}` : "/booking"} className="gl" style={{ padding: "26px 14px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textDecoration: "none" }}>
+              <Ic d={ICON.tooth} />
+              <b style={{ color: "#081a45" }}>{s.title}</b>
+              {s.description ? <span className="m" style={{ fontSize: 13 }}>{s.description}</span> : null}
+              {s.fee ? <span className="m" style={{ fontSize: 13 }}>{money(s.fee)}</span> : null}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="gm px" style={{ padding: "40px 48px 0", display: "grid", gridTemplateColumns: "400px 1fr", gap: 24, alignItems: "stretch" }}>
+        <div className="gl" style={{ padding: 26, display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b style={{ fontSize: 20 }}>رزرو نوبت آنلاین</b><Ic d={ICON.cal} s={34} /></div>
+          {["خدمت موردنظر را انتخاب کنید", "روز و ساعت خالی را از تقویم شمسی بردارید", "ثبت‌نام کنید و نوبت را نهایی کنید"].map((t, i) => (
+            <div key={t} style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <b style={{ width: 30, height: 30, borderRadius: "50%", background: "#1e6bff", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{"۱۲۳"[i]}</b><span>{t}</span>
+            </div>
+          ))}
+          <Link href="/booking" className="bt" style={{ width: "100%", marginTop: "auto" }}>مشاهده ساعت‌های خالی</Link>
+        </div>
+        <div id="about" className="dcard" style={{ position: "relative", background: "#050d24", color: "#fff", borderRadius: 28, overflow: "hidden", minHeight: 440, scrollMarginTop: 16 }}>
+          <img className="dimg" src="/img/ref-doctor.jpg" alt="" style={{ position: "absolute", right: 0, bottom: 0, height: "100%", width: "56%", objectFit: "cover", objectPosition: "center top", WebkitMaskImage: "linear-gradient(to left,#000 72%,transparent)", maskImage: "linear-gradient(to left,#000 72%,transparent)" }} />
+          <div className="dtx" style={{ position: "relative", maxWidth: "50%", marginRight: "auto", padding: 36, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div><span style={{ fontSize: 24, fontWeight: 800 }}>درباره {CLINIC.doctor}</span><span className="ln"></span></div>
+            <p className="ml" style={{ margin: 0, lineHeight: 2, fontSize: 14 }}>با تکیه بر تجربه‌ی درمانی و استفاده از تجهیزات روز، خدمات دندانپزشکی را در محیطی آرام و بهداشتی ارائه می‌دهیم.</p>
+            <span className="ck"><Ic d={ICON.shield} s={22} /> رعایت کامل بهداشت و استانداردهای پزشکی</span>
+            <span className="ck"><Ic d={ICON.gem} s={22} /> تجهیزات پیشرفته</span>
+            <span className="ck"><Ic d={ICON.heart} s={22} /> محیط آرام و مدرن</span>
+            <span className="ck"><Ic d={ICON.phone} s={22} /> پاسخگویی سریع</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="px" style={{ padding: "48px 48px 0", scrollMarginTop: 16 }}>
+        <div style={{ marginBottom: 20 }}><span className="h2">سوالات متداول</span><span className="ln"></span></div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="gl" style={{ padding: "16px 22px" }}>
+              <summary style={{ cursor: "pointer", fontWeight: 700 }}>{q}</summary>
+              <p className="m" style={{ margin: "10px 0 0", lineHeight: 2 }}>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <div className="px" style={{ padding: "40px 48px" }}>
+        <div style={{ background: "#050d24", color: "#fff", borderRadius: 28, padding: "32px 44px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
+          <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+            <div style={{ width: 76, height: 76, borderRadius: "50%", background: "#ffffff14", display: "flex", alignItems: "center", justifyContent: "center" }}><Ic d={ICON.tooth} c="#6fb4ff" /></div>
+            <div><b style={{ fontSize: 22 }}>برای دریافت نوبت همین حالا اقدام کنید</b><div className="ml" style={{ marginTop: 4 }}>سلامت لبخند شما، رسالت ماست</div></div>
+          </div>
+          <Link href="/booking" className="bt" style={{ padding: "15px 34px" }}>رزرو نوبت آنلاین ←</Link>
+        </div>
+      </div>
+      <footer id="contact" className="px" style={{ background: "#050d24", color: "#b6c8ea", padding: "28px 48px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16, fontSize: 14, scrollMarginTop: 16 }}>
+        <span>{CLINIC.address || "آدرس مطب: در تنظیمات NEXT_PUBLIC_CLINIC_ADDRESS وارد کنید"}</span>
+        <span dir="ltr">{CLINIC.phone ? <a href={`tel:${CLINIC.phone}`} style={link}>{CLINIC.phone}</a> : "تلفن: NEXT_PUBLIC_CLINIC_PHONE"}</span>
+        <span style={{ display: "flex", gap: 20 }}><a href="#faq" style={link}>سوالات متداول</a><Link href="/login" style={link}>ورود</Link></span>
+      </footer>
+    </div>
   );
 }
