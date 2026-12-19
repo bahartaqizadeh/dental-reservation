@@ -7,6 +7,7 @@ import { toLatin } from "@/lib/fa";
 import { wrap, bad, body, str } from "@/lib/api";
 import { passError } from "@/lib/password";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 const ROLES = ["doctor", "secretary", "admin"];
 export const GET = wrap(async () => {
   const { err } = await requireUser(DOCTOR); if (err) return err;

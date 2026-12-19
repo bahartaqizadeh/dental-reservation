@@ -11,6 +11,7 @@ import { sendSms, notifyClinic } from "@/lib/sms";
 import Appointment from "@/models/Appointment";
 import Specialty from "@/models/Specialty";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 
 const MAX_ACTIVE_PER_PATIENT = 3; // جلوگیری از اشغال همه‌ی ساعت‌ها توسط یک نفر
 const STATUSES = ["pending", "confirmed", "rejected", "cancelled", "attended", "no_show"];

@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { wrap, bad, body } from "@/lib/api";
 import { passError, newRecoveryCode } from "@/lib/password";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 
 // PATCH: تغییر رمز | POST: صدور کد بازیابی جدید. هر دو «رمز فعلی» می‌خواهند.
 async function check(s, current) {
