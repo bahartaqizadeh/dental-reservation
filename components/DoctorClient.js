@@ -17,7 +17,7 @@ export default function DoctorClient({ name, role }) {
   const r = useRouter();
   const isDoc = role !== "secretary";
   const tabs = [["today", "برنامه امروز"], ["week", "برنامه هفتگی"], ["req", "درخواست‌های نوبت"], ["manual", "افزودن نوبت دستی"], ["patients", "بیماران"],
-    ...(isDoc ? [["records", "پرونده پزشکی"]] : []), ["sched", "ساعات کاری و استراحت"], ...(isDoc ? [["report", "گزارش‌ها"], ["users", "کاربران و دسترسی‌ها"]] : [])];
+    ...(isDoc ? [["records", "پرونده پزشکی"]] : []), ...(isDoc ? [["specs", "مدیریت خدمات و تعرفه"]] : []), ["sched", "ساعات کاری و استراحت"], ...(isDoc ? [["report", "گزارش‌ها"], ["users", "کاربران و دسترسی‌ها"]] : [])];
   const [tab, setTab] = useState("today");
   const [pat, setPat] = useState(null); // بیمار انتخاب‌شده برای پرونده
   const [tick, setTick] = useState(0);
@@ -45,6 +45,7 @@ export default function DoctorClient({ name, role }) {
           {tab === "patients" && <Patients isDoc={isDoc} open={(p) => { setPat(p); setTab("records"); }} />}
           {tab === "records" && isDoc && <Records pat={pat} setPat={setPat} />}
           {tab === "sched" && <Sched canEdit={isDoc} />}
+          {tab === "specs" && isDoc && <Specs />}
           {tab === "report" && isDoc && <Report />}
           {tab === "users" && isDoc && <Users role={role} />}
         </div>
@@ -176,34 +177,124 @@ function Records({ pat, setPat }) {
   );
 }
 
-function Sched({ canEdit }) {
-  const [s, setS] = useState(null), [msg, setMsg] = useState("");
-  useEffect(() => { get("/api/schedule").then((d) => setS({ ...d, holidaysText: (d.holidays || []).map((h) => new Date(+new Date(h) + 3.5 * 3600e3).toISOString().slice(0, 10)).join("\n") })); }, []);
-  if (!s) return <p className="m">در حال بارگذاری…</p>;
-  const W = (s.weekly || []).slice().sort((a, b) => a.day - b.day);
-  const upd = (i, patch) => setS({ ...s, weekly: W.map((w, j) => (j === i ? { ...w, ...patch } : w)) });
-  const rng = (w) => w.ranges?.[0] || { start: "09:00", end: "17:00" };
-  const brk = s.breaks?.[0] || { start: "", end: "" };
+function Specs() {
+  const empty = { id: "", title: "", description: "", visitFee: "", durationMin: "30" };
+  const [list, setList] = useState(null), [f, setF] = useState(empty), [err, setErr] = useState("");
+  const load = () => get("/api/specialties?all=1").then((d) => setList(Array.isArray(d) ? d : []));
+  useEffect(() => { load(); }, []);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function save() {
-    const body = { weekly: W, breaks: brk.start && brk.end ? [brk] : [], slotMinutes: s.slotMinutes, cancelPolicyHours: s.cancelPolicyHours, holidays: (s.holidaysText || "").split(/\s+/).filter(Boolean) };
-    const x = await J("/api/schedule", "PUT", body); setMsg(x.ok ? "ذخیره شد ✓" : x.d.error);
+    const body = { title: f.title, description: f.description, visitFee: f.visitFee, durationMin: f.durationMin };
+    const x = f.id ? await J(`/api/specialties/${f.id}`, "PATCH", body) : await J("/api/specialties", "POST", body);
+    if (!x.ok) return setErr(x.d.error || "خطا در ذخیره");
+    setErr(""); setF(empty); load();
   }
-  return (
-    <div className="gl" style={{ ...box, display: "flex", flexDirection: "column", gap: 10 }}><b style={{ fontSize: 18 }}>ساعات کاری و استراحت</b>
-      {W.map((w, i) => (
-        <div key={w.day} className="rowx" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <label style={{ width: 90 }}><input type="checkbox" disabled={!canEdit} checked={!!w.isOpen} onChange={(e) => upd(i, { isOpen: e.target.checked })} /> {DAYS[w.day]}</label>
-          <input style={inp} type="time" disabled={!canEdit || !w.isOpen} value={rng(w).start} onChange={(e) => upd(i, { ranges: [{ ...rng(w), start: e.target.value }] })} />
-          <span>تا</span>
-          <input style={inp} type="time" disabled={!canEdit || !w.isOpen} value={rng(w).end} onChange={(e) => upd(i, { ranges: [{ ...rng(w), end: e.target.value }] })} />
+  async function toggle(s) {
+    if (s.isActive && !confirm(`«${s.title}» غیرفعال شود؟ بیماران دیگر نمی‌توانند برای آن نوبت بگیرند (نوبت‌های قبلی می‌مانند).`)) return;
+    const x = await J(`/api/specialties/${s._id}`, "PATCH", { isActive: !s.isActive }); if (!x.ok) alert(x.d.error); load();
+  }
+  async function del(s) {
+    if (!confirm(`«${s.title}» برای همیشه حذف شود؟`)) return;
+    const x = await J(`/api/specialties/${s._id}`, "DELETE"); if (!x.ok) alert(x.d.error); load();
+  }
+  return (<>
+    <div className="gl" style={{ ...box, display: "flex", flexDirection: "column", gap: 10, maxWidth: 560 }}>
+      <b style={{ fontSize: 18 }}>{f.id ? "ویرایش خدمت" : "افزودن خدمت"}</b>
+      <input style={inp} placeholder="عنوان خدمت (مثلاً ایمپلنت)" value={f.title} onChange={set("title")} maxLength={60} />
+      <textarea style={inp} placeholder="توضیح کوتاه (اختیاری)" value={f.description} onChange={set("description")} maxLength={300} />
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <label style={{ flex: 1, minWidth: 140 }}>هزینه ویزیت (تومان)<input style={{ ...inp, width: "100%" }} inputMode="numeric" value={f.visitFee} onChange={set("visitFee")} /></label>
+        <label style={{ flex: 1, minWidth: 140 }}>مدت ویزیت (دقیقه)<input style={{ ...inp, width: "100%" }} inputMode="numeric" value={f.durationMin} onChange={set("durationMin")} /></label>
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button className="bt" onClick={save}>{f.id ? "ذخیره تغییرات" : "افزودن خدمت"}</button>
+        {f.id && <button style={ghost} onClick={() => { setF(empty); setErr(""); }}>انصراف</button>}
+      </div>
+    </div>
+    <div className="gl" style={box}><b style={{ fontSize: 18 }}>خدمات و تعرفه‌ها</b>
+      {list === null ? <p className="m">در حال بارگذاری…</p> : list.length === 0 ? <p className="m">هنوز خدمتی ثبت نشده است.</p> : list.map((s) => (
+        <div key={s._id} className="rowx" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderTop: "1px solid #e1ebff", gap: 8, opacity: s.isActive ? 1 : 0.55 }}>
+          <span style={{ flex: 2, minWidth: 120 }}><b>{s.title}</b>{s.description ? <div className="m" style={{ fontSize: 12 }}>{s.description}</div> : null}</span>
+          <span className="m" style={{ flex: 1 }}>{toFa(s.durationMin)} دقیقه</span>
+          <span style={{ flex: 1 }}>{s.visitFee ? money(s.visitFee) : <span className="m">رایگان / تعیین نشده</span>}</span>
+          <span className="chip" style={s.isActive ? { background: "#d9f5e5", color: "#14562f" } : { background: "#eef2f7", color: "#5a6b86" }}>{s.isActive ? "فعال" : "غیرفعال"}</span>
+          <button style={ghost} onClick={() => { setF({ id: s._id, title: s.title, description: s.description || "", visitFee: String(s.visitFee || 0), durationMin: String(s.durationMin) }); setErr(""); }}>ویرایش</button>
+          <button style={ghost} onClick={() => toggle(s)}>{s.isActive ? "غیرفعال" : "فعال"}</button>
+          <button style={ghost} onClick={() => del(s)}>حذف</button>
         </div>))}
-      <div className="rowx" style={{ display: "flex", gap: 10, alignItems: "center" }}><b style={{ width: 90 }}>استراحت</b>
-        <input style={inp} type="time" disabled={!canEdit} value={brk.start} onChange={(e) => setS({ ...s, breaks: [{ ...brk, start: e.target.value }] })} /><span>تا</span>
-        <input style={inp} type="time" disabled={!canEdit} value={brk.end} onChange={(e) => setS({ ...s, breaks: [{ ...brk, end: e.target.value }] })} /></div>
-      <label>فاصله نوبت‌ها (دقیقه): <input style={{ ...inp, width: 80 }} type="number" disabled={!canEdit} value={s.slotMinutes || 30} onChange={(e) => setS({ ...s, slotMinutes: e.target.value })} /></label>
-      <label>حداقل ساعت قبل برای لغو: <input style={{ ...inp, width: 80 }} type="number" disabled={!canEdit} value={s.cancelPolicyHours ?? 24} onChange={(e) => setS({ ...s, cancelPolicyHours: e.target.value })} /></label>
-      <label>روزهای تعطیل (هر خط یک تاریخ میلادی، مثل 2027-03-21):<textarea style={{ ...inp, width: "100%", minHeight: 70 }} disabled={!canEdit} value={s.holidaysText} onChange={(e) => setS({ ...s, holidaysText: e.target.value })} /></label>
-      {canEdit ? <button className="bt" onClick={save}>ذخیره</button> : <span className="m">فقط پزشک می‌تواند ساعات کاری را تغییر دهد.</span>}{msg && <span>{msg}</span>}
+    </div>
+  </>);
+}
+
+const DEF_WEEK = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, isOpen: day < 5, ranges: [{ start: "09:00", end: "17:00" }] }));
+const pickR = (r) => ({ start: r.start, end: r.end });
+
+function Sched({ canEdit }) {
+  const [s, setS] = useState(null), [msg, setMsg] = useState(null), [hd, setHd] = useState("");
+  useEffect(() => {
+    get("/api/schedule").then((d) => setS({
+      weekly: (d.weekly?.length === 7 ? d.weekly : DEF_WEEK).slice().sort((a, b) => a.day - b.day).map((w) => ({ day: w.day, isOpen: !!w.isOpen, ranges: (w.ranges || []).map(pickR) })),
+      breaks: (d.breaks || []).map(pickR),
+      slotMinutes: d.slotMinutes || 30, cancelPolicyHours: d.cancelPolicyHours ?? 24,
+      holidays: (d.holidays || []).map((h) => new Date(+new Date(h) + 3.5 * 3600e3).toISOString().slice(0, 10)).sort(),
+    }));
+  }, []);
+  if (!s) return <p className="m">در حال بارگذاری…</p>;
+  const setW = (i, fn) => setS({ ...s, weekly: s.weekly.map((w, k) => (k === i ? fn(w) : w)) });
+  const upR = (i, j, patch) => setW(i, (w) => ({ ...w, ranges: w.ranges.map((r, k) => (k === j ? { ...r, ...patch } : r)) }));
+  const addR = (i) => setW(i, (w) => { const l = w.ranges[w.ranges.length - 1]; return { ...w, ranges: [...w.ranges, l ? { start: l.end, end: "20:00" } : { start: "09:00", end: "17:00" }] }; });
+  const delR = (i, j) => setW(i, (w) => ({ ...w, ranges: w.ranges.filter((_, k) => k !== j) }));
+  const upB = (j, patch) => setS({ ...s, breaks: s.breaks.map((b, k) => (k === j ? { ...b, ...patch } : b)) });
+  const addH = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(hd) && !s.holidays.includes(hd)) setS({ ...s, holidays: [...s.holidays, hd].sort() }); setHd(""); };
+  async function save() {
+    setMsg(null);
+    const x = await J("/api/schedule", "PUT", s);
+    if (!x.ok) return setMsg({ bad: true, t: x.d.error || "خطا در ذخیره" });
+    setMsg(x.d.conflictCount > 0
+      ? { warn: true, t: `ذخیره شد، اما ${toFa(x.d.conflictCount)} نوبت آینده با برنامه‌ی جدید نمی‌خواند (مثلاً ${fmtDT(x.d.conflicts[0].start)}). آن‌ها را در «برنامه هفتگی» بررسی یا لغو کنید.` }
+      : { t: "ذخیره شد." });
+  }
+  const dis = !canEdit;
+  const tm = (v, on, extra) => <input style={inp} type="time" disabled={dis} value={v} onChange={(e) => on(e.target.value)} {...extra} />;
+  return (
+    <div className="gl" style={{ ...box, display: "flex", flexDirection: "column", gap: 12 }}><b style={{ fontSize: 18 }}>ساعات کاری و استراحت</b>
+      {s.weekly.map((w, i) => (
+        <div key={w.day} className="rowx" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderTop: i ? "1px solid #e1ebff" : 0, paddingTop: i ? 10 : 0 }}>
+          <label style={{ width: 100 }}><input type="checkbox" disabled={dis} checked={w.isOpen} onChange={(e) => setW(i, (x) => ({ ...x, isOpen: e.target.checked, ranges: e.target.checked && !x.ranges.length ? [{ start: "09:00", end: "17:00" }] : x.ranges }))} /> {DAYS[w.day]}</label>
+          {!w.isOpen ? <span className="m">تعطیل</span> : <>
+            {w.ranges.map((r, j) => (
+              <span key={j} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+                {tm(r.start, (v) => upR(i, j, { start: v }))}<span>تا</span>{tm(r.end, (v) => upR(i, j, { end: v }))}
+                {canEdit && w.ranges.length > 1 && <button style={ghost} onClick={() => delR(i, j)} aria-label="حذف بازه">×</button>}
+              </span>))}
+            {canEdit && w.ranges.length < 4 && <button style={ghost} onClick={() => addR(i)}>+ بازه</button>}
+          </>}
+        </div>))}
+      <div style={{ borderTop: "1px solid #e1ebff", paddingTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+        <b>زمان‌های استراحت (هر روز)</b>
+        {s.breaks.length === 0 && <span className="m">استراحتی تعریف نشده.</span>}
+        {s.breaks.map((b, j) => (
+          <span key={j} style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            {tm(b.start, (v) => upB(j, { start: v }))}<span>تا</span>{tm(b.end, (v) => upB(j, { end: v }))}
+            {canEdit && <button style={ghost} onClick={() => setS({ ...s, breaks: s.breaks.filter((_, k) => k !== j) })} aria-label="حذف استراحت">×</button>}
+          </span>))}
+        {canEdit && s.breaks.length < 6 && <button style={{ ...ghost, alignSelf: "flex-start" }} onClick={() => setS({ ...s, breaks: [...s.breaks, { start: "13:00", end: "14:00" }] })}>+ استراحت</button>}
+      </div>
+      <div style={{ borderTop: "1px solid #e1ebff", paddingTop: 10, display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <label>فاصله نوبت‌ها (دقیقه): <input style={{ ...inp, width: 80 }} type="number" min="10" max="120" disabled={dis} value={s.slotMinutes} onChange={(e) => setS({ ...s, slotMinutes: e.target.value })} /></label>
+        <label>حداقل ساعت قبل برای لغو/تغییر: <input style={{ ...inp, width: 80 }} type="number" min="0" max="720" disabled={dis} value={s.cancelPolicyHours} onChange={(e) => setS({ ...s, cancelPolicyHours: e.target.value })} /></label>
+      </div>
+      <div style={{ borderTop: "1px solid #e1ebff", paddingTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+        <b>روزهای تعطیل</b>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {s.holidays.length === 0 && <span className="m">روز تعطیلی ثبت نشده.</span>}
+          {s.holidays.map((h) => <span key={h} className="chip" style={{ background: "#e1ecff", color: "#1e4fa8", display: "inline-flex", gap: 8, alignItems: "center" }}>{fmtDate(h + "T09:00:00Z")}{canEdit && <span style={{ cursor: "pointer" }} role="button" aria-label="حذف تعطیلی" onClick={() => setS({ ...s, holidays: s.holidays.filter((x) => x !== h) })}>×</span>}</span>)}
+        </div>
+        {canEdit && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input style={inp} type="date" value={hd} onChange={(e) => setHd(e.target.value)} /><button style={ghost} onClick={addH}>افزودن تعطیلی</button></div>}
+      </div>
+      {canEdit ? <button className="bt" style={{ alignSelf: "flex-start" }} onClick={save}>ذخیره</button> : <span className="m">فقط پزشک می‌تواند ساعات کاری را تغییر دهد.</span>}
+      {msg && <div className={msg.bad ? "err" : ""} style={msg.warn ? { color: "#7a4b00", background: "#fff1d6", borderRadius: 12, padding: 12 } : undefined}>{msg.t}</div>}
     </div>
   );
 }

@@ -28,6 +28,9 @@ export async function PATCH(req) { // فعال/غیرفعال کردن کارب�
   const b = await req.json();
   if (!isValidObjectId(b.id) || b.id === s.id) return NextResponse.json({ error: "نامعتبر" }, { status: 400 });
   await connectDB();
-  await User.updateOne({ _id: b.id, role: { $in: ROLES } }, { isActive: !!b.isActive });
+  const t = await User.findOne({ _id: b.id, role: { $in: ROLES } }).select("role");
+  if (!t) return NextResponse.json({ error: "کاربر پیدا نشد" }, { status: 404 });
+  if (t.role === "admin" && s.role !== "admin") return NextResponse.json({ error: "فقط مدیر می‌تواند حساب مدیر را تغییر دهد" }, { status: 403 });
+  await User.updateOne({ _id: b.id }, { isActive: !!b.isActive });
   return NextResponse.json({ ok: true });
 }

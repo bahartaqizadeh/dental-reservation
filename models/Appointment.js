@@ -12,7 +12,6 @@ const S = new mongoose.Schema({
   },
   reminderSent: { type: Boolean, default: false },
 }, { timestamps: true });
-S.index({ start: 1 });
 // جلوگیری از رزرو همزمان یک ساعت (نوبت‌های فعال)
 S.index({ start: 1 }, { unique: true, partialFilterExpression: { status: { $in: ["pending", "confirmed"] } }, name: "unique_active_slot" });
 export default mongoose.models.Appointment || mongoose.model("Appointment", S);
