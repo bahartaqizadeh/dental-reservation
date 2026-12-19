@@ -1,34 +1,137 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toLatin } from "@/lib/fa";
+
+const P = {
+  user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6",
+  phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+  eyeOff: "M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.7M6.6 7.6C3.9 9.3 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  bell: "M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0",
+  cal: "M3 8h18M8 3v4M16 3v4M4 5h16v15H4z",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+  tooth: "M7 3C4.5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4 1.5 0 1.5-4 4-4s2.5 4 4 4c1 0 2.2-2 2.5-4C19 13 21 12 21 8c0-3-1.5-5-4-5-2 0-3 1-5 1S9 3 7 3z",
+  back: "M5 12h14M13 6l6 6-6 6",
+};
+const Ic = ({ d, s = 20 }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const strength = (p) => (p.length >= 6 ? 1 : 0) + (p.length >= 10 ? 1 : 0) + (/[A-Za-z]/.test(p) && /\d/.test(p) ? 1 : 0);
+const SCOL = ["#e1ebff", "#e8553d", "#f5b301", "#1fa971"], SLBL = ["", "ضعیف", "متوسط", "قوی"];
+
 export default function Login() {
   const r = useRouter();
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ name: "", phone: "", password: "" });
+  const [errs, setErrs] = useState({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  async function submit() {
-    setErr(""); setBusy(true);
-    const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
-    const d = await res.json().catch(() => ({ error: "خطای سرور" }));
-    setBusy(false);
-    if (!res.ok) return setErr(d.error);
-    const next = new URLSearchParams(window.location.search).get("next");
-    const safe = next && next.startsWith("/") && !next.startsWith("//");
-    r.push(safe ? next : d.role === "patient" ? "/dashboard" : "/doctor"); r.refresh();
+  const [show, setShow] = useState(false);
+  const [shake, setShake] = useState(false);
+  const reg = mode === "register";
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); if (errs[k]) setErrs({ ...errs, [k]: "" }); };
+  const bad = () => { setShake(true); setTimeout(() => setShake(false), 500); };
+  const switchTo = (m) => { setMode(m); setErrs({}); setErr(""); };
+
+  async function submit(e) {
+    e.preventDefault();
+    const phone = toLatin(f.phone).trim(), v = {};
+    if (reg && !f.name.trim()) v.name = "نام و نام خانوادگی را وارد کنید";
+    if (!/^09\d{9}$/.test(phone)) v.phone = "موبایل باید ۱۱ رقم و با ۰۹ شروع شود";
+    if (!f.password) v.password = "رمز عبور را وارد کنید";
+    else if (reg && f.password.length < 6) v.password = "رمز عبور حداقل ۶ کاراکتر باشد";
+    setErrs(v); setErr("");
+    if (Object.keys(v).length) return bad();
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, phone }) });
+      const d = await res.json().catch(() => ({ error: "خطای سرور" }));
+      if (!res.ok) { setErr(d.error || "خطا در ورود"); setBusy(false); return bad(); }
+      const next = new URLSearchParams(window.location.search).get("next");
+      const safe = next && next.startsWith("/") && !next.startsWith("//");
+      r.push(safe ? next : d.role === "patient" ? "/dashboard" : "/doctor"); r.refresh();
+    } catch {
+      setErr("اتصال برقرار نشد؛ اینترنت خود را بررسی کنید"); setBusy(false); bad();
+    }
   }
+
+  const st = strength(f.password);
   return (
-    <div className="wrap">
-      <h2>{mode === "login" ? "ورود" : "ثبت‌نام"}</h2>
-      {mode === "register" && <input placeholder="نام و نام خانوادگی" value={f.name} onChange={set("name")} />}
-      <input placeholder="شماره موبایل (09...)" value={f.phone} onChange={set("phone")} inputMode="numeric" />
-      <input type="password" placeholder="رمز عبور" value={f.password} onChange={set("password")} />
-      {err && <p className="err">{err}</p>}
-      <button onClick={submit} disabled={busy}>{mode === "login" ? "ورود" : "ثبت‌نام"}</button>
-      <p onClick={() => setMode(mode === "login" ? "register" : "login")} style={{ cursor: "pointer", color: "#0e7c86" }}>
-        {mode === "login" ? "حساب ندارید؟ ثبت‌نام" : "حساب دارید؟ ورود"}
-      </p>
-    </div>
+    <main className="lg">
+      <section className="lg-form">
+        <i className="lg-orb" style={{ width: 320, height: 320, background: "#1e6bff55", top: "-80px", insetInlineEnd: "-60px" }} />
+        <i className="lg-orb" style={{ width: 260, height: 260, background: "#6fb4ff66", bottom: "-60px", insetInlineStart: "-40px", animationDelay: "-6s" }} />
+        <div className="lg-card">
+          <Link href="/" className="lg-back"><Ic d={P.back} s={16} /> بازگشت به صفحه اصلی</Link>
+          <div className={"lg-seg" + (reg ? " reg" : "")} role="tablist">
+            <i />
+            <button type="button" role="tab" aria-selected={!reg} className={!reg ? "on" : ""} onClick={() => switchTo("login")}>ورود</button>
+            <button type="button" role="tab" aria-selected={reg} className={reg ? "on" : ""} onClick={() => switchTo("register")}>ثبت‌نام</button>
+          </div>
+          <h1 className="lg-h">{reg ? "ساخت حساب جدید" : "خوش آمدید"}</h1>
+          <p className="lg-sub">{reg ? "فقط چند ثانیه طول می‌کشد؛ بعد از آن می‌توانید نوبت بگیرید." : "برای رزرو و مدیریت نوبت‌های خود وارد شوید."}</p>
+
+          <form onSubmit={submit} noValidate className={"lg-st" + (shake ? " lg-shake" : "")}>
+            <div className={"lg-ex" + (reg ? " open" : "")}>
+              <div>
+                <label className={"lg-in" + (errs.name ? " bad" : "")}>
+                  <span className="lg-ic"><Ic d={P.user} /></span>
+                  <input value={f.name} onChange={set("name")} placeholder="نام و نام خانوادگی" autoComplete="name" disabled={!reg} aria-invalid={!!errs.name} />
+                </label>
+                {errs.name && <div className="lg-msg">{errs.name}</div>}
+                <div style={{ height: 14 }} />
+              </div>
+            </div>
+            <div>
+              <label className={"lg-in" + (errs.phone ? " bad" : "")}>
+                <span className="lg-ic"><Ic d={P.phone} /></span>
+                <input dir="ltr" style={{ textAlign: "right" }} value={f.phone} onChange={set("phone")} placeholder="شماره موبایل (۰۹...)" inputMode="numeric" autoComplete="tel" aria-invalid={!!errs.phone} />
+              </label>
+              {errs.phone && <div className="lg-msg">{errs.phone}</div>}
+            </div>
+            <div style={{ marginTop: 14 }}>
+              <label className={"lg-in" + (errs.password ? " bad" : "")}>
+                <span className="lg-ic"><Ic d={P.lock} /></span>
+                <input dir="ltr" style={{ textAlign: "right" }} type={show ? "text" : "password"} value={f.password} onChange={set("password")} placeholder="رمز عبور" autoComplete={reg ? "new-password" : "current-password"} aria-invalid={!!errs.password} />
+                <button type="button" className="lg-eye" onClick={() => setShow(!show)} aria-label={show ? "پنهان کردن رمز" : "نمایش رمز"}><Ic d={show ? P.eyeOff : P.eye} /></button>
+              </label>
+              {errs.password && <div className="lg-msg">{errs.password}</div>}
+              {reg && f.password && (
+                <div className="lg-strw"><div className="lg-str"><i style={{ width: `${(st / 3) * 100}%`, background: SCOL[st] }} /></div><span style={{ color: SCOL[st] }}>{SLBL[st]}</span></div>
+              )}
+            </div>
+            {err && <div className="lg-err" role="alert">{err}</div>}
+            <button className="lg-btn" disabled={busy} style={{ marginTop: 20 }}>
+              {busy ? <span className="lg-sp" aria-label="در حال ارسال" /> : reg ? "ساخت حساب و ورود" : "ورود به حساب"}
+            </button>
+          </form>
+          <p className="lg-alt">
+            {reg ? "قبلاً ثبت‌نام کرده‌اید؟" : "هنوز حساب ندارید؟"}{" "}
+            <button type="button" onClick={() => switchTo(reg ? "login" : "register")}>{reg ? "وارد شوید" : "ثبت‌نام کنید"}</button>
+          </p>
+        </div>
+      </section>
+
+      <section className="lg-vis">
+        <img className="lg-img" src="/img/ref-hero.jpg" alt="" />
+        <div className="lg-scrim" />
+        <div className="lg-chip" style={{ top: "16%", left: "9%" }}><span className="lg-ci"><Ic d={P.cal} s={18} /></span><div><b>رزرو آنلاین نوبت</b><small>در هر ساعت از شبانه‌روز</small></div></div>
+        <div className="lg-chip" style={{ top: "40%", right: "8%", animationDelay: "-2.5s" }}><span className="lg-ci"><Ic d={P.bell} s={18} /></span><div><b>یادآوری پیامکی</b><small>قبل از زمان نوبت</small></div></div>
+        <div className="lg-top"><span className="lg-logo"><Ic d={P.tooth} s={22} /></span><div><b>Dr. [Name]</b><small>Dental Clinic</small></div></div>
+        <div className="lg-bot">
+          <h2>سلامت لبخند شما،<br /><span>اولویت ماست</span></h2>
+          <p>نوبت‌تان را آنلاین رزرو کنید، سوابق درمانی‌تان را ببینید و کنار شما هستیم تا لبخندی سالم داشته باشید.</p>
+          <ul className="lg-bul">
+            <li><Ic d={P.check} s={18} /> مشاهده زمان‌های خالی و رزرو در چند ثانیه</li>
+            <li><Ic d={P.check} s={18} /> مدیریت و لغو نوبت‌ها با رعایت قوانین مطب</li>
+            <li><Ic d={P.shield} s={18} /> حفظ حریم خصوصی اطلاعات و پرونده شما</li>
+          </ul>
+        </div>
+      </section>
+    </main>
   );
 }
