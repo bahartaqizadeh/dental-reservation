@@ -5,6 +5,7 @@ import { requireUser, STAFF } from "@/lib/auth";
 import { at, clinicStr } from "@/lib/slots";
 import Appointment from "@/models/Appointment";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 export const GET = wrap(async () => {
   const { err } = await requireUser(STAFF); if (err) return err;
   await connectDB();

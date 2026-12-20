@@ -11,6 +11,7 @@ import { sendSms, notifyClinic } from "@/lib/sms";
 import Appointment from "@/models/Appointment";
 import Specialty from "@/models/Specialty";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 
 const MAX_ACTIVE_PER_PATIENT = 3; // جلوگیری از اشغال همه‌ی ساعت‌ها توسط یک نفر
 const STATUSES = ["pending", "confirmed", "rejected", "cancelled", "attended", "no_show"];
@@ -29,7 +30,7 @@ export const GET = wrap(async (req) => {
     if (q.get("status")) f.status = { $in: q.get("status").split(",").filter((x) => STATUSES.includes(x)) };
   }
   const list = await Appointment.find(f).sort(s.role === "patient" ? { start: -1 } : { start: 1 }).limit(300)
-    .populate("specialty", "title").populate("patient", "name phone").lean();
+    .populate("specialty", "title visitFee").populate("patient", "name phone").lean();
   return NextResponse.json(list);
 });
 

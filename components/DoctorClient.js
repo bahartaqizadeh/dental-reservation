@@ -62,6 +62,8 @@ function ApptRow({ a, act, showDate }) {
       <span style={{ flex: 1 }}>{a.patient?.name}<div className="m" style={{ fontSize: 12 }}>{a.patient?.phone}</div></span>
       <span className="m" style={{ flex: 1 }}>{a.specialty?.title}</span>
       <Chip s={a.status} />
+      {a.payment?.status === "paid" && <span className="chip" style={{ background: "#d9f5e5", color: "#14562f" }}>پرداخت‌شده{a.payment.method === "online" ? " (آنلاین)" : ""}</span>}
+      {a.payment?.status === "refund_due" && <><span className="chip" style={{ background: "#fff1d6", color: "#7a4b00" }}>بازپرداخت لازم است</span><button style={ghost} onClick={() => act(a._id, "refunded")}>ثبت بازپرداخت</button></>}
       {a.status === "pending" && <><button className="bt" style={{ padding: "6px 16px", minHeight: 36 }} onClick={() => act(a._id, "confirm")}>تأیید</button><button style={ghost} onClick={() => act(a._id, "reject")}>رد</button></>}
       {a.status === "confirmed" && <><button style={ghost} onClick={() => act(a._id, "attended")}>مراجعه کرد</button><button style={ghost} onClick={() => act(a._id, "no_show")}>غیبت</button><button style={ghost} onClick={() => act(a._id, "cancel")}>لغو</button></>}
       {a.status === "attended" && a.payment?.status !== "paid" && <button style={ghost} onClick={() => act(a._id, "paid")}>ثبت پرداخت</button>}
@@ -154,6 +156,50 @@ function Patients({ isDoc, open }) {
   );
 }
 
+// تصویر قبل از ارسال کوچک می‌شود (حداکثر ۲۲۰۰ پیکسل، JPEG) تا زیر سقف ۴ مگابایتی بماند
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), "image/jpeg", 0.85));
+}
+function Images({ rec, reload }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  async function pick(e) {
+    const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+    setBusy(true); setErr("");
+    try {
+      const fd = new FormData(); fd.append("file", await shrink(file), "xray.jpg"); fd.append("record", rec._id); fd.append("kind", "radiograph");
+      const r = await fetch("/api/uploads", { method: "POST", body: fd }), d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error || "خطا در آپلود"); else reload();
+    } catch { setErr("این فایل به‌عنوان تصویر خوانده نشد"); }
+    setBusy(false);
+  }
+  async function del(im) {
+    if (!confirm("این تصویر حذف شود؟")) return;
+    const r = await fetch(`/api/files/${im.url.split("/").pop()}`, { method: "DELETE" });
+    if (r.ok) reload(); else alert("حذف نشد");
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        {rec.images?.map((im) => (
+          <span key={im.url} style={{ position: "relative" }}>
+            <a href={im.url} target="_blank" rel="noopener"><img src={im.url} alt="رادیوگرافی" loading="lazy" style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 12, border: "1px solid #d6e5ff", display: "block" }} /></a>
+            <button style={{ position: "absolute", top: 2, insetInlineEnd: 2, width: 24, height: 24, borderRadius: 12, border: 0, background: "#050d24cc", color: "#fff", cursor: "pointer" }} onClick={() => del(im)} aria-label="حذف تصویر">×</button>
+          </span>
+        ))}
+        <label style={{ ...ghost, display: "inline-flex", alignItems: "center", cursor: busy ? "wait" : "pointer", opacity: busy ? 0.6 : 1 }}>
+          {busy ? "در حال آپلود…" : "+ افزودن رادیوگرافی"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={busy} style={{ display: "none" }} />
+        </label>
+      </div>
+      {err && <div className="err" style={{ fontSize: 13, marginTop: 6 }}>{err}</div>}
+    </div>
+  );
+}
+
 function Records({ pat, setPat }) {
   const [list, setList] = useState(null), [f, setF] = useState({ diagnosis: "", treatment: "", prescription: "", teeth: "" }), [q, setQ] = useState(""), [found, setFound] = useState([]);
   const load = useCallback(() => { if (pat) get(`/api/records?patient=${pat._id}`).then((d) => setList(Array.isArray(d) ? d : [])); }, [pat]);
@@ -174,9 +220,8 @@ function Records({ pat, setPat }) {
       <textarea style={inp} placeholder="درمان انجام‌شده" value={f.treatment} onChange={set("treatment")} />
       <textarea style={inp} placeholder="نسخه" value={f.prescription} onChange={set("prescription")} />
       <button className="bt" onClick={add}>ثبت در پرونده</button>
-      <p className="m" style={{ fontSize: 12, margin: 0 }}>آپلود رادیوگرافی هنوز فعال نیست (نیاز به فضای ذخیره فایل دارد).</p>
       {list?.map((x) => <div key={x._id} style={{ borderTop: "1px solid #e1ebff", paddingTop: 10, fontSize: 14 }}><div className="m" style={{ fontSize: 12 }}>{fmtDT(x.createdAt)} {x.teeth?.length ? `| دندان: ${x.teeth.map(toFa).join("، ")}` : ""}</div>
-        {x.diagnosis && <div><b>تشخیص:</b> {x.diagnosis}</div>}{x.treatment && <div><b>درمان:</b> {x.treatment}</div>}{x.prescription && <div><b>نسخه:</b> {x.prescription}</div>}</div>)}
+        {x.diagnosis && <div><b>تشخیص:</b> {x.diagnosis}</div>}{x.treatment && <div><b>درمان:</b> {x.treatment}</div>}{x.prescription && <div><b>نسخه:</b> {x.prescription}</div>}<Images rec={x} reload={load} /></div>)}
     </div>
   );
 }

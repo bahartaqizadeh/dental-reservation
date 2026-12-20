@@ -6,6 +6,7 @@ import { cleanSchedule, fitsSchedule } from "@/lib/schedule";
 import { ensureDefaults } from "@/lib/defaults";
 import Schedule from "@/models/Schedule";
 import Appointment from "@/models/Appointment";
+export const dynamic = "force-dynamic";
 
 export const GET = wrap(async () => {
   const { err } = await requireUser(STAFF); if (err) return err;

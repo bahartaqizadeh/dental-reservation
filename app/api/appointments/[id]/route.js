@@ -28,13 +28,20 @@ export const PATCH = wrap(async (req, { params }) => {
   }
   if (action === "paid" && staff) {
     if (!["confirmed", "attended"].includes(a.status)) return bad("پرداخت فقط برای نوبت‌های تأییدشده یا انجام‌شده ثبت می‌شود");
-    a.payment.status = "paid"; a.payment.paidAt = new Date(); await a.save();
+    a.payment.status = "paid"; a.payment.method = a.payment.method || "cash"; a.payment.paidAt = new Date(); await a.save();
+    return NextResponse.json({ ok: true });
+  }
+  if (action === "refunded" && staff) {
+    if (a.payment?.status !== "refund_due") return bad("بازپرداختی در انتظار نیست");
+    a.payment.status = "refunded"; await a.save();
     return NextResponse.json({ ok: true });
   }
   const m = MAP[action];
   if (!m || !m[1].includes(a.status)) return bad("این تغییر وضعیت مجاز نیست");
   const was = a.status;
-  a.status = m[0]; await a.save();
+  a.status = m[0];
+  if (["cancelled", "rejected"].includes(a.status) && a.payment?.status === "paid") { a.payment.status = "refund_due"; notifyClinic(`نوبت پرداخت‌شده ${a.patient?.name || ""} لغو شد؛ بازپرداخت لازم است.`); }
+  await a.save();
   const phone = a.patient?.phone;
   if (staff && phone) {
     if (action === "confirm") sendSms(phone, `نوبت شما برای ${fmtDT(a.start)} تأیید شد.`);

@@ -1,4 +1,5 @@
 import "./globals.css";
+import FX from "@/components/FX";
 export const metadata = { title: "نوبت‌دهی آنلاین دندانپزشکی" };
 export default function RootLayout({ children }) {
   return (
@@ -7,7 +8,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
       </head>
-      <body>{children}</body>
+      <body>{children}<FX /></body>
     </html>
   );
 }

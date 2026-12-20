@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { ensureDefaults } from "@/lib/defaults";
 import { money } from "@/lib/fa";
 import { CLINIC } from "@/lib/clinic";
+import { payEnabled } from "@/lib/payment";
 import Specialty from "@/models/Specialty";
 
 export const metadata = { title: "نوبت‌دهی آنلاین دندانپزشکی" };
@@ -21,13 +22,14 @@ const ICON = {
 const Ic = ({ d, s = 40, c = "#2f80ff" }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
+const DOTS = Array.from({ length: 16 }, (_, i) => ({ l: (i * 37 + 11) % 100, t: 40 + ((i * 53 + 7) % 55), s: 3 + (i % 4) * 2, d: (i * 1.3) % 9, a: 8 + (i % 5) * 2 }));
 const FALLBACK = ["ویزیت عمومی", "ایمپلنت", "ارتودنسی", "ترمیم و زیبایی", "جرم‌گیری", "مشاوره تخصصی"].map((title) => ({ title }));
 const FAQ = [
   ["چطور نوبت بگیرم؟", "از دکمه‌ی «رزرو نوبت»، خدمت و روز و ساعت دلخواه را انتخاب کنید. برای نهایی کردن نوبت یک‌بار ثبت‌نام می‌کنید (فقط با شماره موبایل و رمز)."],
   ["نوبت من چه زمانی قطعی می‌شود؟", "پس از ثبت، نوبت «در انتظار تأیید» است و بعد از تأیید مطب قطعی می‌شود. وضعیت را در پنل «نوبت‌های من» می‌بینید."],
   ["چطور نوبتم را لغو کنم؟", "از پنل «نوبت‌های من»، تا مهلت تعیین‌شده‌ی مطب پیش از موعد نوبت."],
   ["رمز عبورم را فراموش کردم", "در صفحه‌ی ورود روی «رمز عبور را فراموش کرده‌اید؟» بزنید و کد بازیابی‌ای که هنگام ثبت‌نام دریافت کردید را وارد کنید. اگر کد را ندارید، با مطب تماس بگیرید."],
-  ["هزینه‌ها چگونه پرداخت می‌شود؟", "فعلاً پرداخت به‌صورت حضوری در مطب انجام می‌شود."],
+  ["هزینه‌ها چگونه پرداخت می‌شود؟", "PAY"],
 ];
 
 async function load() {
@@ -43,6 +45,8 @@ async function load() {
 
 export default async function Home() {
   const { session, services } = await load();
+  const online = payEnabled();
+  const payFaq = online ? "می‌توانید هزینه‌ی ویزیت را از پنل «نوبت‌های من» به‌صورت آنلاین بپردازید یا حضوری در مطب پرداخت کنید." : "پرداخت به‌صورت حضوری در مطب انجام می‌شود.";
   const panel = session ? (session.role === "patient" ? "/dashboard" : "/doctor") : "/login";
   const panelLabel = session ? (session.role === "patient" ? "نوبت‌های من" : "پنل مطب") : "ورود / ثبت‌نام";
   const link = { color: "inherit", textDecoration: "none" };
@@ -50,6 +54,9 @@ export default async function Home() {
     <div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", background: "#eef4ff", fontFamily: "Vazirmatn,Tahoma,sans-serif", color: "#081a45", boxSizing: "border-box", overflow: "hidden" }}>
       <div className="hero" style={{ position: "relative", background: "#050d24", color: "#fff", minHeight: 700, borderRadius: "0 0 50% 50% / 0 0 70px 70px", overflow: "hidden" }}>
         <img className="heroimg" src="/img/ref-hero.jpg" alt="" style={{ position: "absolute", right: 0, top: 0, height: "100%", width: "74%", objectFit: "cover", objectPosition: "left center", WebkitMaskImage: "linear-gradient(to right,transparent,#000 38%)", maskImage: "linear-gradient(to right,transparent,#000 38%)" }} />
+        <div className="fx-dots" aria-hidden="true">{DOTS.map((d, i) => <i key={i} style={{ left: `${d.l}%`, top: `${d.t}%`, width: d.s, height: d.s, animationDelay: `-${d.d}s`, animationDuration: `${d.a}s` }} />)}</div>
+        <div className="fx-card c1"><span><Ic d={ICON.cal} s={20} c="#fff" /></span><div><b>رزرو آنلاین ۲۴ ساعته</b><small>هر ساعت از شبانه‌روز</small></div></div>
+        <div className="fx-card c2"><span><Ic d={ICON.shield} s={20} c="#fff" /></span><div><b>لغو و تغییر ساده</b><small>طبق قوانین مطب</small></div></div>
         <header className="gk navp" style={{ position: "relative", margin: "20px 48px 0", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div><b style={{ fontSize: 20 }}>{CLINIC.name}</b><div className="ml" style={{ fontSize: 12 }}>Dental Clinic</div></div>
           <nav className="ml navl" style={{ display: "flex", gap: 26, fontSize: 14 }} aria-label="منوی اصلی">
@@ -73,17 +80,32 @@ export default async function Home() {
         </div>
       </div>
 
+      <div className="fx-marq" aria-hidden="true"><div>{[...services, ...services].map((s, i) => <span key={i}><Ic d={ICON.tooth} s={18} />{s.title}</span>)}</div></div>
+
       <section id="services" className="px" style={{ padding: "56px 48px 0", scrollMarginTop: 16 }}>
         <div style={{ marginBottom: 6 }}><span className="h2">خدمات ما</span><span className="ln"></span></div>
         <div className="m" style={{ marginBottom: 24 }}>برای رزرو، روی خدمت موردنظر بزنید</div>
         <div className="g4" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 16 }}>
           {services.map((s) => (
-            <Link key={s.title} href={s.id ? `/booking?service=${s.id}` : "/booking"} className="gl" style={{ padding: "26px 14px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textDecoration: "none" }}>
+            <Link key={s.title} href={s.id ? `/booking?service=${s.id}` : "/booking"} className="gl fx-tilt" style={{ padding: "26px 14px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textDecoration: "none" }}>
               <Ic d={ICON.tooth} />
               <b style={{ color: "#081a45" }}>{s.title}</b>
               {s.description ? <span className="m" style={{ fontSize: 13 }}>{s.description}</span> : null}
               {s.fee ? <span className="m" style={{ fontSize: 13 }}>{money(s.fee)}</span> : null}
             </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="px" style={{ padding: "40px 48px 0" }}>
+        <div className="g4" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16 }}>
+          {[
+            [ICON.cal, "رزرو ۲۴ ساعته", "هر زمان که بخواهید ساعت‌های خالی را ببینید و نوبت بگیرید."],
+            [ICON.shield, "لغو و تغییر ساده", "طبق قوانین مطب، مستقیم از پنل شخصی خودتان."],
+            [ICON.heart, "پرونده و رادیوگرافی", "تشخیص، درمان و تصاویر درمانی‌تان در پنل شما قابل مشاهده است."],
+            [ICON.gem, online ? "پرداخت امن آنلاین" : "پرداخت راحت", online ? "هزینه‌ی ویزیت را از درگاه امن پرداخت کنید." : "هزینه‌ی ویزیت را حضوری در مطب پرداخت کنید."],
+          ].map(([d, t, x]) => (
+            <div key={t} className="gl fx-feat fx-tilt"><span className="fx-ico"><Ic d={d} s={28} /></span><b>{t}</b><span className="m" style={{ fontSize: 13, lineHeight: 1.9 }}>{x}</span></div>
           ))}
         </div>
       </section>
@@ -117,7 +139,7 @@ export default async function Home() {
           {FAQ.map(([q, a]) => (
             <details key={q} className="gl" style={{ padding: "16px 22px" }}>
               <summary style={{ cursor: "pointer", fontWeight: 700 }}>{q}</summary>
-              <p className="m" style={{ margin: "10px 0 0", lineHeight: 2 }}>{a}</p>
+              <p className="m" style={{ margin: "10px 0 0", lineHeight: 2 }}>{a === "PAY" ? payFaq : a}</p>
             </details>
           ))}
         </div>

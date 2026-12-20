@@ -4,6 +4,7 @@ import { requireUser, STAFF } from "@/lib/auth";
 import { toLatin } from "@/lib/fa";
 import { wrap, str } from "@/lib/api";
 import User from "@/models/User";
+export const dynamic = "force-dynamic";
 export const GET = wrap(async (req) => {
   const { err } = await requireUser(STAFF); if (err) return err;
   const q = toLatin(str(new URL(req.url).searchParams.get("q") || "", 50)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

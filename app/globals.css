@@ -133,3 +133,61 @@ a.bt{display:inline-flex;align-items:center;justify-content:center;text-decorati
 .lg-card{padding:24px 20px}
 }
 @media (prefers-reduced-motion:reduce){.lg *,.lg *::before{animation:none!important;transition:none!important}}
+
+/* ---------- Wow effects ---------- */
+html{scroll-behavior:smooth}
+::selection{background:#1e6bff;color:#fff}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#9dbdf5;border-radius:6px}
+#fx-bar{position:fixed;top:0;left:0;right:0;height:3px;background:#1e6bff;box-shadow:0 0 12px #2f80ff;transform:scaleX(0);transform-origin:right;z-index:1000}
+.rv{opacity:0;transform:translateY(34px) scale(.97);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+.gl,.gk{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+:is(.g3,.g4,.g5)>.gl:hover{transform:translateY(-8px);box-shadow:0 24px 50px #1e6bff33;border-color:#8fb8ff}
+.bt{position:relative;overflow:hidden;transition:transform .2s,box-shadow .25s}
+.bt::after{content:"";position:absolute;top:0;bottom:0;width:60%;left:-80%;background:linear-gradient(100deg,transparent,#ffffff59,transparent);transform:skewX(-20deg);transition:left .65s}
+.bt:hover::after{left:130%}
+.bt:hover{transform:translateY(-2px);box-shadow:0 12px 28px #1e6bff55}
+.hero{--mx:72%;--my:35%}
+.hero::before{content:"";position:absolute;inset:-20%;background:radial-gradient(40% 40% at 22% 30%,#1e6bff59,transparent 70%),radial-gradient(35% 35% at 82% 72%,#6fe0ff33,transparent 70%);animation:fxAurora 16s ease-in-out infinite alternate;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx) var(--my),#2f80ff33,transparent 65%);mix-blend-mode:screen;pointer-events:none}
+.hero h1 span{background:linear-gradient(90deg,#2f80ff,#7fe7ff,#2f80ff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:fxShine 5s linear infinite}
+.heroimg{animation:lgZoom 26s ease-in-out infinite alternate}
+.hero .bt{animation:fxPulse 2.8s infinite}
+.chips>.gk{animation:lgFloat 7s ease-in-out infinite}
+.chips>.gk:nth-child(2){animation-delay:-2.3s}.chips>.gk:nth-child(3){animation-delay:-4.6s}
+.fx-fab{display:none;position:fixed;bottom:18px;inset-inline-start:18px;z-index:90;background:#1e6bff;color:#fff;border-radius:999px;padding:14px 24px;font-weight:700;text-decoration:none;box-shadow:0 12px 30px #1e6bff66;animation:fxPop .6s .8s both,fxPulse 2.8s 1.5s infinite}
+@media (max-width:900px){.fx-fab{display:inline-flex}}
+@keyframes fxAurora{from{transform:translate(-3%,-2%) scale(1)}to{transform:translate(4%,3%) scale(1.15)}}
+@keyframes fxShine{to{background-position:200% 0}}
+@keyframes fxPulse{0%{box-shadow:0 0 0 0 #1e6bff66}70%{box-shadow:0 0 0 16px #1e6bff00}100%{box-shadow:0 0 0 0 #1e6bff00}}
+@keyframes fxPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero::before,.heroimg,.hero .bt,.chips>.gk,.fx-fab,.hero h1 span{animation:none!important}.rv{opacity:1;transform:none;transition:none}}
+
+/* ---------- Wow effects v2 ---------- */
+.herotx>*{animation:lgUp .8s cubic-bezier(.2,.8,.2,1) both}
+.herotx>:nth-child(2){animation-delay:.12s}.herotx>:nth-child(3){animation-delay:.24s}.herotx>:nth-child(4){animation-delay:.36s}
+.ln{transform-origin:right;animation:fxLn 1s .3s both}
+@keyframes fxLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fx-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx-dots i{position:absolute;border-radius:50%;background:#7fc4ff;box-shadow:0 0 10px #2f80ff;opacity:0;animation:fxRise 10s linear infinite}
+@keyframes fxRise{from{transform:translateY(30px);opacity:0}20%{opacity:.75}to{transform:translateY(-140px);opacity:0}}
+.fx-card{position:absolute;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:#ffffff1f;backdrop-filter:blur(14px);border:1px solid #ffffff3d;color:#fff;font-size:14px;animation:lgFloat 6s ease-in-out infinite;box-shadow:0 12px 30px #0006}
+.fx-card small{display:block;color:#b6c8ea;font-size:12px}
+.fx-card>span{width:38px;height:38px;border-radius:12px;background:#1e6bff;display:flex;align-items:center;justify-content:center}
+.fx-card.c1{right:6%;top:30%}.fx-card.c2{right:22%;bottom:16%;animation-delay:-3s}
+.fx-marq{overflow:hidden;margin-top:30px;direction:ltr;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.fx-marq>div{display:flex;width:max-content;animation:fxMarq 30s linear infinite;padding:6px 0}
+.fx-marq span{display:inline-flex;align-items:center;gap:10px;font-weight:600;color:#1e4fa8;white-space:nowrap;margin-right:44px}
+@keyframes fxMarq{to{transform:translateX(-50%)}}
+.fx-feat{padding:24px;display:flex;flex-direction:column;gap:10px}
+.fx-ico{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#e6efff,#cfe0ff);display:flex;align-items:center;justify-content:center;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.fx-feat:hover .fx-ico{transform:rotate(-8deg) scale(1.12)}
+:is(.g3,.g4,.g5)>.gl.fx-tilt:hover{transform:perspective(800px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 24px 50px #1e6bff33;border-color:#8fb8ff}
+.fx-nav{position:fixed;top:10px;left:50%;transform:translate(-50%,-150%);z-index:500;display:flex;align-items:center;gap:22px;padding:8px 22px;border-radius:999px;background:#050d24d9;backdrop-filter:blur(14px);color:#fff;border:1px solid #ffffff2e;box-shadow:0 12px 30px #0006;transition:transform .5s cubic-bezier(.2,.8,.2,1);font-size:14px}
+.fx-nav.on{transform:translate(-50%,0)}
+.fx-nav a:not(.bt){color:#cfe0ff;text-decoration:none}
+.fx-nav a:not(.bt):hover{color:#fff}
+.fx-cf{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;z-index:2000;pointer-events:none;animation:fxFall 3s ease-in forwards}
+@keyframes fxFall{to{transform:translate(var(--dx,0),108vh) rotate(720deg)}}
+@media (max-width:900px){.fx-nav,.fx-card{display:none}.fx-marq span{margin-right:28px}}
+@media (prefers-reduced-motion:reduce){.fx-dots i,.fx-card,.fx-marq>div,.herotx>*,.ln{animation:none!important}.fx-dots{display:none}}

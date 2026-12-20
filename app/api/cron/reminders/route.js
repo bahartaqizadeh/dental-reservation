@@ -5,6 +5,7 @@ import { sendSms } from "@/lib/sms";
 import { fmtDT } from "@/lib/fa";
 import { wrap } from "@/lib/api";
 import Appointment from "@/models/Appointment";
+export const dynamic = "force-dynamic";
 // هر ساعت با کرون صدا زده شود: GET /api/cron/reminders  با هدر  Authorization: Bearer <CRON_SECRET>
 const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 export const GET = wrap(async (req) => {
