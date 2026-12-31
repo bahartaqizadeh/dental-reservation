@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+<<<<<<< HEAD
 import { CLINIC } from "@/lib/clinic";
 const P = {
   user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7z", phone: "M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c-1 4-18 0-16-16z",
@@ -12,6 +13,12 @@ export default function StaffLogin() {
   const [signup, setSignup] = useState(false), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", password: "", code: "", role: "admin" });
   const inp = (k, ph, icon, type = "text") => <label className="al-in"><I n={icon} /><input type={type} placeholder={ph} aria-label={ph} required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
+=======
+export default function StaffLogin() {
+  const [signup, setSignup] = useState(false), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ name: "", phone: "", password: "", code: "", role: "admin" });
+  const inp = (k, ph, type = "text") => <input type={type} placeholder={ph} aria-label={ph} required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />;
+>>>>>>> 340bfca2c272b8c3909724e092e5f74b929c3f10
   async function send(e) {
     e.preventDefault(); setBusy(true); setErr("");
     try {
@@ -23,6 +30,7 @@ export default function StaffLogin() {
     setBusy(false);
   }
   return (
+<<<<<<< HEAD
     <main className="al">
       <section className="al-art">
         <div className="al-brand"><I n="tooth" /><div><b>{CLINIC.name}</b><div>{CLINIC.doctor}</div></div></div>
@@ -44,6 +52,20 @@ export default function StaffLogin() {
           <button type="button" className="al-alt" onClick={() => { setSignup(!signup); setErr(""); }}>{signup ? "حساب دارم، ورود" : "ثبت‌نام مدیر یا پزشک"}</button>
         </form>
       </div>
+=======
+    <main className="wrap">
+      <h1>{signup ? "ثبت‌نام مدیر و پزشک" : "ورود کارکنان کلینیک"}</h1>
+      <form onSubmit={send}>
+        {signup && inp("name", "نام و نام خانوادگی")}
+        {inp("phone", "شماره موبایل", "tel")}
+        {inp("password", "رمز عبور", "password")}
+        {signup && <>{inp("code", "کد ثبت‌نام کلینیک", "password")}
+          <label>نقش: <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="admin">مدیر</option><option value="doctor">پزشک</option></select></label></>}
+        {err && <p role="alert" style={{ color: "#8a1c12" }}>{err}</p>}
+        <button disabled={busy}>{signup ? "ساخت حساب" : "ورود"}</button>
+      </form>
+      <p><button type="button" onClick={() => { setSignup(!signup); setErr(""); }}>{signup ? "حساب دارم، ورود" : "ثبت‌نام مدیر یا پزشک"}</button></p>
+>>>>>>> 340bfca2c272b8c3909724e092e5f74b929c3f10
     </main>
   );
 }
