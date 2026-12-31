@@ -10,8 +10,10 @@ export async function middleware(req) {
     u.searchParams.set("next", pathname);
     return NextResponse.redirect(u);
   }
+  if (pathname.startsWith("/admin") && !["doctor", "admin"].includes(s.role))
+    return NextResponse.redirect(new URL("/dashboard", req.url));
   if (pathname.startsWith("/doctor") && !["doctor", "secretary", "admin"].includes(s.role))
     return NextResponse.redirect(new URL("/dashboard", req.url));
   return NextResponse.next();
 }
-export const config = { matcher: ["/dashboard/:path*", "/doctor/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/doctor/:path*", "/admin/:path*"] };
