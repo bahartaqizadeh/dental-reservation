@@ -16,6 +16,7 @@ export const POST = wrap(async (req) => {
   await connectDB();
   const u = await User.findOne({ phone, isActive: true });
   const ok = await bcrypt.compare(password, u?.passwordHash || DUMMY_HASH); // همیشه یک مقایسه انجام می‌شود
+  if (u && ok && u.role !== "patient") return bad("کارکنان کلینیک از صفحه‌ی ورود مدیریت وارد شوند", 403);
   if (!u || !ok) return bad("شماره یا رمز اشتباه است", 401);
   const res = NextResponse.json({ ok: true, role: u.role });
   setAuthCookie(res, await signToken({ id: u._id.toString(), role: u.role, name: u.name }), req);

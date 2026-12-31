@@ -5,13 +5,15 @@ export async function middleware(req) {
   const t = req.cookies.get("token")?.value;
   const s = t ? await verifyToken(t) : null;
   const { pathname } = req.nextUrl;
+  if (pathname === "/admin/login") return NextResponse.next();
+  const staffArea = pathname.startsWith("/admin") || pathname.startsWith("/doctor");
   if (!s) {
-    const u = new URL("/login", req.url);
+    const u = new URL(staffArea ? "/admin/login" : "/login", req.url);
     u.searchParams.set("next", pathname);
     return NextResponse.redirect(u);
   }
   if (pathname.startsWith("/admin") && !["doctor", "admin"].includes(s.role))
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+    return NextResponse.redirect(new URL("/admin/login", req.url));
   if (pathname.startsWith("/doctor") && !["doctor", "secretary", "admin"].includes(s.role))
     return NextResponse.redirect(new URL("/dashboard", req.url));
   return NextResponse.next();
