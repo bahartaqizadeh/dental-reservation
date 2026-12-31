@@ -20,6 +20,7 @@ export default function DoctorClient({ name, role }) {
   const tabs = [["today", "برنامه امروز"], ["week", "برنامه هفتگی"], ["req", "درخواست‌های نوبت"], ["manual", "افزودن نوبت دستی"], ["patients", "بیماران"],
     ...(isDoc ? [["records", "پرونده پزشکی"]] : []), ...(isDoc ? [["specs", "مدیریت خدمات و تعرفه"]] : []), ["sched", "ساعات کاری و استراحت"], ...(isDoc ? [["report", "گزارش‌ها"], ["users", "کاربران و دسترسی‌ها"]] : [])];
   const [tab, setTab] = useState("today");
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get("tab"); if (tabs.some(([k]) => k === q)) setTab(q); }, []);
   const [pat, setPat] = useState(null); // بیمار انتخاب‌شده برای پرونده
   const [tick, setTick] = useState(0);
   const reload = () => setTick((t) => t + 1);
@@ -31,6 +32,7 @@ export default function DoctorClient({ name, role }) {
       <div className="gs" style={{ display: "grid", gridTemplateColumns: "250px 1fr", minHeight: 1000 }}>
         <div className="sb" style={{ background: "#050d24", padding: "28px 18px", display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ marginBottom: 22, padding: "0 8px", color: "#fff" }}><b style={{ fontSize: 20 }}>{CLINIC.name}</b><div className="ml" style={{ fontSize: 12 }}>پنل {ROLE[role]}</div></div>
+          {isDoc && <a className="nb" href="/admin" style={{ textDecoration: "none" }}>داشبورد مدیریت</a>}
           {tabs.map(([k, t]) => <div key={k} className={"nb" + (tab === k ? " on" : "")} style={{ cursor: "pointer" }} onClick={() => setTab(k)}>{t}</div>)}
           <div className="nb" style={{ cursor: "pointer", marginTop: "auto" }} onClick={logout}>خروج</div>
         </div>
